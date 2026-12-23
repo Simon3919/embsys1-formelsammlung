@@ -1,0 +1,58 @@
+% Kapitel 6: USB 2.0
+\section{USB}\label{kap:usb}
+
+\subsection{Bus und Leitungscode}
+\textbf{Ein Host} steuert alles, Geräte antworten nur. Sternförmig über Hubs \eng{tiered star}, höchstens 127 Geräte, 7 Ebenen, 5\,m pro Kabel. \textbf{IN und OUT aus Sicht des Hosts}: IN = Gerät $\to$ Host.
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+ & Bitrate & Pull-up & Takt\\\midrule
+Low Speed & 1.5\,Mbit/s & D$-$ & Frame 1\,ms\\
+\textbf{Full Speed} & 12\,Mbit/s & D+ & Frame 1\,ms = 12\,000\,Bit\\
+High Speed & 480\,Mbit/s & D+, dann weg & Microframe 125\,µs\\
+\end{tabelle}
+VBUS 5\,V, 100\,mA, nach der Enumeration bis 500\,mA. Suspend nach 3\,ms Ruhe, höchstens 0.5\,mA. SOL und LUNA können nur Device sein, Takt 48\,MHz nötig.
+\grafik{nrzi}
+\textbf{NRZI}: 0 = Pegelwechsel, 1 = kein Wechsel. \textbf{Bit-Stuffing}: nach sechs 1 eine 0. LSB zuerst. Ruhe bei FS: J (D+ hoch), K umgekehrt. SE0 (beide tief): 2\,Bit = Paketende, über 10\,ms = Reset.
+
+\subsection{Pakete}
+Transaktion = Token + Daten + Handshake (nicht bei isochron).
+\rahmen{9/SYNC/8 Bit,7/*PID/8,9/ADDR/7,8/ENDP/4,8/CRC5/5,7/EOP/3}
+\begin{tabelle}
+\textbf{Token} & OUT \cd{E1}, IN \cd{69}, SOF \cd{A5}, SETUP \cd{2D}, immer vom Host\\
+\textbf{Daten} & DATA0 \cd{C3}, DATA1 \cd{4B}, dann 0--1023\,Byte und CRC16\\
+\textbf{Handshake} & ACK \cd{D2} erhalten, NAK \cd{5A} nicht bereit, STALL \cd{1E} Fehler, Host muss eingreifen\\
+\end{tabelle}
+PID-Byte: 4\,Bit PID und dieselben invertiert. \textbf{Toggle}: DATA0 und DATA1 wechseln nach jedem ACK. Geht das ACK verloren, kommt dasselbe Paket mit gleicher PID nochmals; der Empfänger verwirft es und quittiert.
+\thema{Control-Transfer} Setup (DATA0) $\to$ Daten (DATA1, DATA0, …) $\to$ Status (DATA1, leer, Gegenrichtung). \textbf{Dauer}: Token 35\,Bit, Daten $35+8N$, Handshake 19\,Bit.
+
+\subsection{Transferarten}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}*{4}{>{\raggedright\arraybackslash}X}@{}]
+ & \textbf{Control} & \textbf{Interrupt} & \textbf{Isochron} & \textbf{Bulk}\\\midrule
+Garantie & Zustellung & Latenz & Bandbreite & Zustellung\\
+Retry & ja & ja & \textbf{nein} & ja\\
+FS max. & 64\,B & 64\,B & \textbf{1023\,B} & 64\,B\\
+pro Frame & -- & 1 & \textbf{1} & bis 19\\
+HS max. & 64\,B & 1024\,B & 1024\,B & 512\,B\\
+für & Enumeration & Maus, Tastatur & Audio, Video & Dateien, CDC\\
+\end{tabelle}
+Der Host teilt zu: zuerst Interrupt und isochron (zusammen höchstens 90\,\% des Frames, HS 80\,\%), dann Control, zuletzt Bulk.
+\begin{formel}
+\textbf{Bandbreite} $BW=N_\mathrm{ch}\,f_s\,b\,(1+OH)$\hfill Rest: 12\,Mbit/s $-\,BW$\\
+\textbf{Pro Frame} nötig $D_\mathrm{min}=N_\mathrm{ch}\,f_s\,b\,/\,8000$ in Byte\\
+möglich $D_\mathrm{max}=\min\left(1023\,\mathrm B,\;\text{Puffer},\;\dfrac{1500\,\mathrm B}{1+OH}\right)$\\
+Paket in jedem $\left\lfloor D_\mathrm{max}/D_\mathrm{min}\right\rfloor$-ten Frame\hfill 0: geht nicht
+\end{formel}
+\begin{beispiel}{Stereo, 48\,kHz, 16\,Bit:} 1.536\,Mbit/s, 192\,B pro Frame, Puffer 512\,B: jedes 2.\ Frame genügt.\end{beispiel}
+
+\subsection{Enumeration und Deskriptoren}
+Attached $\to$ Powered $\to$ \textbf{Reset} $\to$ Default (Adresse 0, nur EP0) $\to$ \textbf{SET\_ADDRESS} $\to$ Addressed $\to$ \textbf{SET\_CONFIGURATION} $\to$ Configured.\par
+\textbf{Setup-Paket} (8\,Byte, Low-Byte zuerst): bmRequestType 1 (Bit 7: 1 = zum Host), bRequest 1, wValue 2, wIndex 2, wLength 2. bRequest: 5 SET\_ADDRESS, 6 GET\_DESCRIPTOR, 9 SET\_CONFIGURATION. \cd{80 06 00 01 00 00 12 00}: Device Descriptor lesen, 18\,Byte.
+\begin{tabelle}
+\multicolumn{2}{@{}l@{}}{\textbf{Deskriptor}: Byte 0 = Länge, Byte 1 = Typ. Offsets der Felder:}\\
+1 Device & 18\,B: 7 MaxPacket EP0, 8 VID, 10 PID, 17 Configs\\
+2 Config & 9\,B: 2 Gesamtlänge, 4 Interfaces, 7 Attribute, 8 mA/2\\
+4 Interface & 9\,B: 2 Nummer, 4 Anzahl Endpoints, 5 Klasse\\
+5 Endpoint & 7\,B: 2 Adresse (Bit 7 = 1: IN), 3 Typ (0 Control, 1 Iso, 2 Bulk, 3 Interrupt), 4 MaxPacket, 6 Intervall in ms\\
+\end{tabelle}
+\cd{07 05 81 03 04 00 0A}: EP1 IN, Interrupt, 4\,Byte, alle 10\,ms.
+\thema{Klassen} 01 Audio, 02 CDC (virtueller COM-Port), 03 HID, 08 Mass Storage, 09 Hub, FF Hersteller. Höchstens 16 IN und 16 OUT Endpoints. \textbf{HID-Maus}: Tasten, dX, dY, Rad, je 1\,Byte (int8: $-5$ = \cd{FB}).
+\thema{CDC mit HAL} \cd{CDC_Transmit_FS} kann BUSY melden, dann später nochmals. \cd{CDC_Receive_FS} läuft im Interrupt: Daten nur kopieren, dann Empfang neu starten.

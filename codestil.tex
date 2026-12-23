@@ -1,0 +1,53 @@
+% ============================================================================
+%  Codestil: Code-Boxen, deren Inhalt direkt aus den Files in code/ kommt
+% ----------------------------------------------------------------------------
+%  \code{datei}{bereich}        Box mit dem Bereich aus code/datei.c
+%  \code{datei}{b1,b2}          mehrere Bereiche direkt nacheinander
+%  \code{datei}{bereich}[4]     um 4 Zeichen nach links geschoben (Einrückung)
+%  \cd{uint8_t}                 Code im Fliesstext (ohne \ % # und Umlaute), \cdk in Grafiken
+%  \cdb{\bs r\bs n}              Code mit Backslash (\bs) oder Raute (\#)
+%
+%  Bereich: Im File steht vor dem gewünschten Teil eine Zeile  //<<bereich  und
+%  danach  //>>bereich, ganz links. Kein Bereichsname darf der Anfang eines
+%  anderen im selben File sein.   Breite: höchstens 60 Zeichen pro Zeile.
+% ============================================================================
+\newcommand{\codefont}{\ttfamily\fontsize{6.25}{7.05}\selectfont\lineskiplimit=-9pt }   % Schriftgrösse, Zeilenabstand
+\ExplSyntaxOn        % gerade Anführungszeichen, keine Ligatur bei -- << >> ,,
+\tl_new:N \l_fs_code_tl
+\cs_new_protected:Npn \fs_code:n #1 {
+  \tl_set:Nx \l_fs_code_tl { \detokenize {#1} }
+  \tl_replace_all:Nnn \l_fs_code_tl { ' } { \textquotesingle }
+  \tl_replace_all:Nnn \l_fs_code_tl { - } { {-} }
+  \tl_replace_all:Nnn \l_fs_code_tl { < } { {<} }
+  \tl_replace_all:Nnn \l_fs_code_tl { > } { {>} }
+  \tl_replace_all:Nnn \l_fs_code_tl { , } { {,} }
+  \tl_use:N \l_fs_code_tl }
+\NewDocumentCommand{\cd}{m}{{\ttfamily\fontsize{6.7}{6.7}\selectfont\fs_code:n {#1}}}
+\NewDocumentCommand{\cdk}{m}{{\ttfamily\fontsize{5.7}{5.7}\selectfont\fs_code:n {#1}}}   % klein, für Grafiken
+\ExplSyntaxOff
+\newcommand{\cdb}[1]{{\ttfamily\fontsize{6.7}{6.7}\selectfont #1}}\newcommand{\bs}{\textbackslash}
+\newcommand{\crlf}{\cdb{\bs r\bs n}}
+
+\SetProtrusion{encoding={T1},family={zi4}}{}   % Code nicht über den Spaltenrand ziehen
+
+\lstdefinestyle{c}{language=C,
+  basicstyle=\codefont\color{haupt},inputencoding=utf8,extendedchars=true,
+  columns=fixed,basewidth=0.5em,keepspaces=true,showstringspaces=false,tabsize=2,
+  aboveskip=0pt,belowskip=0pt,lineskip=0pt,breaklines=false,
+  keywordstyle=\bfseries\color{blau!88!black},
+  morekeywords={bool,true,false,uint8_t,uint16_t,uint32_t,int16_t,int32_t,int8_t},
+  commentstyle=\color{gruen!85!black},
+  stringstyle=\color{orange!88!black},
+  rangebeginprefix=//<<,rangeendprefix=//>>,includerangemarker=false,
+  literate={ä}{{\"a}}1{ö}{{\"o}}1{ü}{{\"u}}1{Ä}{{\"A}}1{Ö}{{\"O}}1{Ü}{{\"U}}1{°}{{\textdegree}}1{µ}{{\textmu}}1
+}
+\tcbset{codebox/.style={enhanced,boxrule=0.35pt,arc=1mm,colback=white,colframe=black!24,boxsep=0pt,
+  left=1.7mm,right=0.4mm,top=0.7mm,bottom=0.8mm,before skip=1.6pt plus 0.9pt,after skip=1.6pt plus 0.9pt,
+  overlay={\begin{tcbclipframe}\fill[blau!55] (frame.north west) rectangle ([xshift=0.7mm]frame.south west);\end{tcbclipframe}}}}
+\newlength{\zeichen}\setlength{\zeichen}{3.125pt}      % Breite eines Zeichens: 0.5em von 6.25pt
+\newcommand{\bereiche}[1]{\def\fsbereich{}\forcsvlist{\bereichdazu}{#1}\edef\fsbereich{linerange={\fsbereich}}}   % a,b -> linerange={a-a,b-b}
+\newcommand{\bereichdazu}[1]{\ifx\fsbereich\empty\def\fsbereich{#1-#1}\else\appto\fsbereich{,#1-#1}\fi}
+\NewDocumentCommand{\code}{mmO{0}}{%
+  \begin{tcolorbox}[codebox]
+  \bereiche{#2}\edef\fsoption{style=c,\fsbereich,xleftmargin=-#3\zeichen}%
+  \expandafter\lstinputlisting\expandafter[\fsoption]{code/#1.c}\end{tcolorbox}}

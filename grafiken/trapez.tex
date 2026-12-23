@@ -1,0 +1,18 @@
+% Trapezprofil (LSPB): Position, Geschwindigkeit, Beschleunigung mit gleicher Zeitachse
+\begin{tikzpicture}[bild]
+  \def\ta{5.5}\def\tb{17}\def\tc{22.5}
+  \foreach \x in {\ta,\tb,\tc} \draw[hilfe] (\x,-3.4) -- (\x,22.8);
+  % Beschleunigung
+  \draw[achse] (0,0) -- (26,0) node[below left,inner sep=0.5mm] {$t$}; \draw[achse] (0,-3.4) -- (0,4.6) node[left,inner sep=0.5mm] {$a$};
+  \draw[sigb] (0,2.6) -- (\ta,2.6) -- (\ta,0) -- (\tb,0) -- (\tb,-2.6) -- (\tc,-2.6) -- (\tc,0);
+  \node[left,inner sep=0.5mm] at (0,2.2) {$\alpha$};
+  % Geschwindigkeit
+  \draw[achse] (0,6.6) -- (26,6.6); \draw[achse] (0,6.6) -- (0,13.2) node[left,inner sep=0.5mm] {$v$};
+  \draw[sig] (0,6.6) -- (\ta,11.2) -- (\tb,11.2) -- (\tc,6.6);
+  \node[left,inner sep=0.5mm] at (0,10.8) {$V$}; \draw[hilfe] (0,11.2) -- (\ta,11.2);
+  % Position: Parabel, Gerade, Parabel
+  \draw[achse] (0,14.8) -- (26,14.8); \draw[achse] (0,14.8) -- (0,23.6) node[left,inner sep=0.5mm] {$q$};
+  \draw[line width=0.8pt,black!75] plot[domain=0:\ta,samples=20] (\x,{14.8+\x*\x/26}) -- (\tb,{14.8+(\ta*\ta+2*\ta*(\tb-\ta))/26})
+    plot[domain=0:5.5,samples=20] ({\tb+\x},{14.8+(\ta*\ta+2*\ta*(\tb-\ta)+2*\ta*\x-\x*\x)/26});
+  \node[below,inner sep=0.6mm] at (\ta,-3.3) {$t_b$}; \node[below,inner sep=0.6mm] at (14.6,-3.3) {$t_f-t_b$}; \node[below,inner sep=0.6mm] at (\tc,-3.3) {$t_f$};
+\end{tikzpicture}

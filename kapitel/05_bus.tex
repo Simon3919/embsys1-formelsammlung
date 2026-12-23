@@ -1,0 +1,107 @@
+% Kapitel 5: Schichten, serielle Schnittstellen, Medienzugriff, Modbus, CAN
+\section{Netzwerke, Modbus und CAN}\label{kap:bus}
+
+\subsection{Schichtenmodell}\label{sec:osi}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+\textbf{OSI} & Einheit & Aufgabe und Beispiele & Gerät\\\midrule
+7 Application & Data & HTTP, MQTT, DNS, Modbus & \\
+6 Presentation & Data & Datenformat, Verschlüsselung & \\
+5 Session & Data & Dialog auf- und abbauen & \\
+4 Transport & Segment & Port, Ende zu Ende: TCP, UDP & \\
+3 Network & Packet & Weg, IP-Adresse: IP, ICMP & Router\\
+2 Data Link & Frame & Zugriff, MAC-Adresse, CRC & Switch\\
+1 Physical & Bit & Pegel, Leitungscode, Stecker & Hub\\
+\end{tabelle}
+\textbf{TCP/IP-Modell}: Application (5--7), Transport (4), Internet (3), Link \mbox{(1--2)}. \textbf{Kapselung}: Header + $\mathrm{SDU}_N$ = $\mathrm{PDU}_N$, $\mathrm{SDU}_N=\mathrm{PDU}_{N+1}$. Modbus RTU belegt 7, 2, 1, CAN 2, 1, RS-485 und UART nur 1.
+\thema{Modelle} \textbf{Master-Slave}: nur der Master beginnt (Modbus RTU, USB, SPI, I2C). \textbf{Client-Server}: Client fragt, Server antwortet (HTTP, GATT). \textbf{Publish-Subscribe}: Sender kennt die Empfänger nicht (CAN, MQTT).
+
+\subsection{Serielle Schnittstellen}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+ & Takt & Duplex & Leitung & Rate bis & Länge & Sicherung\\\midrule
+SPI & sync & voll & single & 10\,Mbit/s & 0.5\,m & --\\
+I2C & sync & halb & single & 400\,kbit/s & 0.5\,m & ACK\\
+UART & async & voll & single & 500\,kbit/s & 0.5\,m & Parity\\
+RS-232 & async & voll & single & 100\,kbit/s & 10\,m & Parity\\
+RS-422 & async & voll & diff. & 10\,Mbit/s & 1000\,m & Parity\\
+RS-485 & async & halb & diff. & 10\,Mbit/s & 1000\,m & Parity\\
+CAN & async & halb & diff. & 1\,Mbit/s & 1000\,m & CRC, ACK\\
+USB 2.0 & async & halb & diff. & 480\,Mbit/s & 5\,m & CRC, ACK\\
+Ethernet & async & voll & diff. & 1\,Gbit/s & 100\,m & CRC\\
+\end{tabelle}
+\textbf{UART}: Ruhe 1, Startbit 0, D0 zuerst, Parity (even: XOR aller Bits), Stoppbit 1. 8N1 = 10\,Bit, 8E1 = 11\,Bit pro Byte. \textbf{RS-485}: 2-Draht-Bus, 120\,$\Omega$ an beiden Enden, Treiber nur zum Senden ein, keine Kollisionserkennung.
+\textbf{I2S} (Audio): Takt SCK, WS (0 links, 1 rechts), Daten SD mit MSB zuerst, $f_\mathrm{SCK}=f_s\,b\,N_\mathrm{ch}$.
+\thema{Prüfsumme} $c=-\sum b_i$ auf 8\,Bit, beim Empfänger ist die Summe über alles 0. Vertauschte Bytes bleiben unbemerkt, bei CRC nicht.
+\thema{Zugriff} \eng{MAC}
+\begin{tabelle}
+\textbf{zugeteilt} & Polling, Token, TDMA: keine Kollision, Latenz begrenzt\\
+\textbf{CSMA/CD} & senden, Kollision erkennen, zufällig warten (Ethernet)\\
+\textbf{CSMA/CA} & zuerst zufällig warten, dann senden, ACK (WiFi)\\
+\textbf{CSMA/CR} & bitweise Arbitrierung, Rahmen bleibt ganz (CAN)\\
+\end{tabelle}
+Hohe Priorität hat kurze Latenz, ist aber nicht fair \eng{starvation}.
+
+\subsection{Modbus RTU}
+Ein Master (= Client), bis 247 Slaves (= Server), Adresse 0 = Broadcast ohne Antwort. Höchstens 256 Byte pro Rahmen, Übertragung 8E1.
+\rahmen{11/Pause/3.5 Zeichen,10/*Adresse/1 B,10/*Funktion/1 B,14/Daten/0--252 B,10/CRC/2 B,11/Pause/3.5 Zeichen}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+Funktionscode \eng{FC} & Grösse & lesen & schreiben & Nummer ab\\\midrule
+Coils & 1\,Bit & 01 & 05, viele: 15 (\cd{0F}) & 1\\
+Discrete Inputs & 1\,Bit & 02 & -- & 10001\\
+Input Registers & 16\,Bit & 04 & -- & 30001\\
+Holding Registers & 16\,Bit & 03 & 06, viele: 16 (\cd{10}) & 40001\\
+\end{tabelle}
+Adresse im Rahmen = Nummer $-$ erste Nummer: 40011 wird \cd{00 0A}. Felder mit 16\,Bit: High-Byte zuerst, nur die CRC Low-Byte zuerst.
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+\textbf{FC} & \textbf{Anfrage} (nach Adresse, FC) & \textbf{Antwort}\\\midrule
+01--04 & Start 2, Anzahl 2 & Bytes 1, Daten\\
+05 & Adresse 2, \cd{FF 00} ein oder \cd{00 00} aus & gleich wie Anfrage\\
+06 & Adresse 2, Wert 2 & gleich wie Anfrage\\
+15, 16 & Start 2, Anzahl 2, Bytes 1, Daten & Start 2, Anzahl 2\\
+Fehler & & FC + \cd{80}, Code 1\\
+\end{tabelle}
+\textbf{Exception Code}: 01 Funktion, 02 Adresse, 03 Wert, 04 Gerätefehler. Bei CRC-Fehler kommt \textbf{keine} Antwort $\to$ Timeout, Master wiederholt.
+\begin{beispiel}{Register 40011 und 40012 von Slave 5 lesen:}\\
+Anfrage \cd{05 03 00 0A 00 02 E5 8D}\\
+Antwort \cd{05 03 04 01 2C 00 64 7E 2D} (4\,Byte, Werte 300 und 100)\\
+oder \cd{05 83 02 81 30} (Adresse gibt es nicht)\end{beispiel}
+\begin{formel}
+\textbf{Dauer} einer Abfrage mit $N$ Byte zu 11\,Bit:\\ $t=(N_\mathrm{Anfrage}+N_\mathrm{Antwort})\,\dfrac{11}{f_\mathrm{Baud}}+2\,t_{3.5}+t_\mathrm{Slave}$\\
+$t_{3.5}=38.5/f_\mathrm{Baud}$\hfill über 19\,200\,Baud fest 1.75\,ms
+\end{formel}
+\code{crc}{crc}
+\code{modbus}{lesen}
+\textbf{Rahmenende} erkennen: Timer bei jedem Byte neu starten \eng{\mbox{one pulse}} oder UART-Interrupt \eng{idle line}.
+32-Bit-Wert aus zwei Registern: \cd{(int32_t)((uint32_t)hi<<16 | lo)}, die Reihenfolge der Register legt der Slave fest.
+\textbf{Modbus TCP}: MBAP-Header 7\,Byte + FC + Daten, keine CRC, Port 502. \textbf{ASCII}: Start \cd{:}, Prüfsumme LRC, Ende CR LF, doppelt so lang.
+
+\subsection{CAN}
+Alle Knoten hören alles, die \textbf{ID kennzeichnet die Nachricht}, nicht den Empfänger. \textbf{Dominant 0}: CAN\_H 3.5\,V, CAN\_L 1.5\,V. \textbf{Rezessiv 1}: beide 2.5\,V. Dominant setzt sich durch.
+\rahmen{5/SOF/1,8.2/*ID/11,5.2/RTR/1,4.8/IDE/1,3.2/r0/1,5.2/DLC/4,8.4/Daten/0--64,6.4/CRC/15,2.8/D/1,5.4/ACK/1,2.8/D/1,5.2/EOF/7,4.8/IFS/3}
+\begin{formel}
+\textbf{Länge} mit $n$ Datenbytes $L=44+8n$\,Bit\hfill (ID mit 29\,Bit: $64+8n$)\\
+Stopfbits $\le\lfloor(33+8n)/4\rfloor$\hfill 8\,Byte: 108\,…\,132\,Bit, dazu IFS 3\\
+Nutzdatenrate $\dfrac{8n}{L}f_\mathrm{Bit}$\hfill Buslast $\dfrac{1}{f_\mathrm{Bit}}\sum\dfrac{L_i}{T_i}$ (unter 60\,\%)\\
+$f_\mathrm{Bit}=\dfrac{f_\mathrm{clk}}{P\,(1+S_1+S_2)}$\hfill Sample Point $\dfrac{1+S_1}{1+S_1+S_2}$, ca.\ 80\,\%
+\end{formel}
+\textbf{Bit-Stuffing}: nach 5 gleichen Bits ein inverses, von SOF bis CRC. Bsp.: 170\,MHz, $P=34$, $S_1=7$, $S_2=2$: 500\,kbit/s, 80\,\%. \textbf{Leitungslänge} $l\,f_\mathrm{Bit}\approx40$\,Mbit/s\,m: 40\,m bei 1\,Mbit/s, 400\,m bei 100\,kbit/s.
+\thema{Arbitrierung} Kleinste ID gewinnt. Wer rezessiv sendet und dominant liest, hat verloren: Er hört nur noch zu und versucht es nach dem Rahmen wieder.
+\grafik{arbitrierung}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Filter} & ID1 & ID2 & lässt durch\\\midrule
+RANGE & von & bis & alle IDs im Bereich\\
+DUAL & ID A & ID B & genau diese zwei\\
+MASK & ID & Maske & Bits mit Maske 1 müssen stimmen, 0 ist egal\\
+\end{tabelle}
+Maske für mehrere IDs: Bits 0, die sich unterscheiden. \cd{0x120}, Maske \cd{0x7F0}: \cd{0x120} bis \cd{0x12F}. $z$ Nullen: $2^z$ IDs, \cd{0x7FF}: eine.
+\thema{Fehler} Bit, Stuff, CRC, Form, ACK $\to$ Error Frame, automatische Wiederholung. Zähler: Sendefehler +8, Empfangsfehler +1, Erfolg $-1$; über 127 error passive, über 255 bus off. Fehlt ein Partner, fehlt das ACK. \textbf{CAN FD}: bis 64\,Byte, schnellere Datenphase (BRS).
+\code{can}{filter}[2]
+\code{can}{rx}
+{\raggedright\textbf{Senden}: wenn \cd{HAL_FDCAN_GetTxFifoFreeLevel(h)} $>0$,\\ \cd{HAL_FDCAN_AddMessageToTxFifoQ(h, &kopf, daten)}.\par}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}XX@{}]
+ & \textbf{Modbus RTU} & \textbf{CAN}\\\midrule
+Zugriff & Polling durch Master & jeder, CSMA/CR\\
+Adresse & Gerät & Nachricht\\
+Latenz & Summe aller Abfragen & höchste Priorität: 1 Rahmen\\
+Rahmen & Pause 3.5 Zeichen & SOF, EOF\\
+Fehler & CRC-16, Timeout & CRC-15, ACK, in Hardware\\
+\end{tabelle}

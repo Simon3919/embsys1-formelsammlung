@@ -1,0 +1,77 @@
+% Kapitel 2: Sensor, Abtastung, ADC, Linearisierung, Ringbuffer, Filter, Sensor Fusion
+\section{Sensorik und Signalverarbeitung}\label{kap:sensorik}
+
+\subsection{Sensor und Abtastung}
+\textbf{Sensor}: einfach (nur Wandler), integriert (+ Elektronik), intelligent \eng{smart} (+ ADC und µC, digitaler Bus). Kette: Sensor $\to$ Verstärker $\to$ Anti-Aliasing-Filter $\to$ S\&H (hält den Wert während der Wandlung) $\to$ ADC $\to$ µC.
+\begin{formel}
+\textbf{Kennlinie} $f(x)=ax+b$\hfill $a$ Empfindlichkeit, $b$ Offset\\
+\textbf{Kalibrieren} $a=\dfrac{f_2-f_1}{x_2-x_1}$\hfill $b=f_1-ax_1$\hfill $x=\dfrac{f-b}{a}$\\
+\textbf{Abtastung} $f_s>2f_\mathrm{max}$, Alias $f_a=\abs{f-\mathrm{round}\!\left(\tfrac{f}{f_s}\right)f_s}\le\tfrac{f_s}{2}$\\
+\textbf{Anti-Aliasing} analoger Tiefpass vor dem ADC\hfill $f_g=\dfrac{1}{2\pi RC}$
+\end{formel}
+Nyquist frequency $=f_s/2$, Nyquist rate $=2B$. Bsp.: 70\,Hz mit 50\,Hz abgetastet erscheinen als 20\,Hz. Nach dem Abtasten lässt sich ein Alias nicht mehr entfernen.
+\thema{Fehlerarten} Nullpunkt (verschoben), Steigung, Linearität (gekrümmt), Hysterese (Hin- und Rückweg verschieden). \textbf{Richtigkeit} \eng{trueness}: Mittelwert stimmt, sonst kalibrieren. \textbf{Präzision} \eng{precision}: kleine Streuung, sonst filtern.
+
+\subsection{ADC und DAC}\label{sec:adc}
+\begin{formel}
+$\Delta=1\,\mathrm{LSB}=\dfrac{V_\mathrm{FS}}{2^n}$\hfill $U=V_\mathrm{min}+N\Delta$\hfill grösster Code $2^n-1$\\
+Fehler 0\,…\,1\,LSB (abrunden), $\pm\frac12$\,LSB (runden)\hfill $\sigma_q=\Delta/\sqrt{12}$\\
+\textbf{DAC} $U=K\dfrac{N}{2^n}V_\mathrm{REF}$\hfill $\mathit{SNR}=6.02\,n+1.76$\,dB (Sinus, ideal)\\
+\textbf{Oversampling} $w$ Bit mehr: $4^w$-mal so schnell abtasten und mitteln\\
+\textbf{Wandlungszeit} $t=(t_s+n+0.5)/f_\mathrm{ADC}$\hfill ($t_s$ in Takten)\\
+\textbf{Timer} $f=\dfrac{f_\mathrm{clk}}{(\mathit{PSC}+1)(\mathit{ARR}+1)}$, 16\,Bit: je höchstens 65\,535
+\end{formel}
+Grosser Quellwiderstand $\to$ lange Sampling Time. Oversampling braucht etwa 1\,LSB Rauschen.
+\begin{rezept}{Wie viele Bits?} 1.~Empfindlichkeit $S=\Delta U/\Delta T$ des Sensors. 2.~Geforderte Auflösung $\delta T$ gibt $\delta U=S\,\delta T$. 3.~$n=\lceil\log_2(V_\mathrm{FS}/\delta U)\rceil$ mit $V_\mathrm{FS}$ des \textbf{ADC}. Das kleinste $\delta U$ zählt. Bsp.: 10\,mV/K, 0.1\,K, 3.3\,V $\to$ 3300 Stufen $\to$ 12\,Bit.\end{rezept}
+\begin{tabelle}
+\textbf{SAR} & binär ab MSB, 1\,Bit pro Takt: 8--20\,Bit, bis 10\,MHz (STM32)\\
+\textbf{$\Sigma$-$\Delta$} & bis 24\,Bit, langsam: Messtechnik, Audio\\
+\textbf{Pipeline} & 8--17\,Bit, bis 1\,GHz: Video, Funk\\
+\end{tabelle}
+\textbf{Timer $\to$ ADC $\to$ DMA}: Das Update-Event (TRGO) startet jede Wandlung, $T_s$ ist konstant ohne Jitter. Die CPU rechnet auf der einen Hälfte, während der DMA die andere füllt \eng{double buffer}.
+\code{adc}{adc}
+
+\subsection{Linearisierung}
+\begin{formel}
+\textbf{NTC} $R_T=R_N\,e^{B\left(\frac1T-\frac{1}{T_N}\right)}$\hfill $\dfrac1T=\dfrac{1}{T_N}+\dfrac1B\ln\dfrac{R_T}{R_N}$\hfill ($T$ in K)\\
+NTC unten, $R_V$ oben: $R_T=R_V\dfrac{N}{2^n-N}$\hfill $T_N=298.15$\,K (25\,°C)\\
+\textbf{Interpolation} $y=y_1+(y_2-y_1)\dfrac{x-x_1}{x_2-x_1}$
+\end{formel}
+\textbf{Look-up-Tabelle}: spart Rechenzeit, braucht Speicher. Suche linear O($n$), binär (sortiert) O($\log n$), direkter Index O(1): Schrittweite $2^k$, Index \cd{N >> k}, Rest \cd{N & ((1<<k)-1)}, $2^{n-k}+1$ Einträge.
+\code{lut}{lut}
+
+\subsection{Ringbuffer (FIFO)}
+Entkoppelt ISR und Hauptschleife. Leer: \cd{in == out}. Voll: \cd{((in+1) & MASK) == out}, ein Platz bleibt frei. Füllstand \cd{(in-out) & MASK}. \textbf{Maske nur bei Grösse $2^k$}, sonst Modulo: Mit Länge 10 und Maske 9 \mbox{(\cd{1001})} kommt 0,\,1,\,0,\,1 … statt 0 bis 9.
+\grafik{ring}
+\code{ringbuffer}{ring}
+
+\subsection{Digitale Filter}
+\begin{formel}
+$y[n]=\sum\limits_{k=0}^{M}b_k\,x[n-k]-\sum\limits_{k=1}^{N}a_k\,y[n-k]$\hfill (FIR: alle $a_k=0$)\\
+$H(z)=\dfrac{b_0+b_1z^{-1}+\dots}{1+a_1z^{-1}+\dots}$\hfill stabil: alle Pole $\abs{z}<1$\\
+\textbf{Mittelwert} über $N$ \eng{moving average}\hfill $f_c\approx0.443\,f_s/N$\\
+Rauschen $\sigma/\sqrt N$\hfill Verzögerung $\frac{N-1}{2}T_s$\hfill Nullstellen bei $k\,f_s/N$\\
+\textbf{Tiefpass} $y=\alpha x+(1-\alpha)\,y_{-1}$, $\alpha=\dfrac{\Delta t}{\tau+\Delta t}$ \eng{exp.\ smoothing}\\
+\textbf{Hochpass} $y=\alpha\,(y_{-1}+x-x_{-1})$, $\alpha=\dfrac{\tau}{\tau+\Delta t}$\hfill $f_c=\dfrac{1}{2\pi\tau}$
+\end{formel}
+\textbf{FIR}: nur Eingänge, immer stabil, lineare Phase möglich, hohe Ordnung. \textbf{IIR}: Rückkopplung, tiefe Ordnung (Biquad: 2), kann instabil werden.\\
+FIR in C: \cd{for (k=0; k<=M; k++) y += b[k]*x[(i-k) & MASK];}
+\code{filter}{statistik}
+
+\subsection{IMU und Sensor Fusion}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Accelerometer} & pitch, roll & driftfrei, rauscht, nur in Ruhe richtig\\
+\textbf{Gyroscope} & pitch, roll, yaw & ruhig und schnell, aber Bias $\to$ Drift\\
+\textbf{Magnetometer} & yaw absolut & durch Metall und Magnete gestört\\
+\end{tabelle}
+\begin{formel}
+pitch $=\arctan\dfrac{a_x}{\sqrt{a_y^2+a_z^2}}=\arcsin\dfrac{a_x}{g}$\hfill roll $=\mathrm{atan2}(a_y,a_z)$\\
+Gyro $\theta\mathrel{+}=(\omega-b)\,\Delta t$, Bias $b$ = Mittelwert in Ruhe\hfill Drift $b\,t$\\
+\textbf{Komplementärfilter}\enspace $\theta=\alpha\,(\theta+\omega\,\Delta t)+(1-\alpha)\,\theta_\mathrm{acc}$\\
+$\alpha=\dfrac{\tau}{\tau+\Delta t}$\hfill $\tau=\dfrac{\alpha\,\Delta t}{1-\alpha}$\hfill $f_c=\dfrac{1}{2\pi\tau}$\\
+Bsp.: $\alpha=0.98$, $\Delta t=10$\,ms\hfill $\tau=0.49$\,s, $f_c=0.32$\,Hz
+\end{formel}
+\grafik{komplementaer}
+Schneller, driftender Sensor $\to$ Hochpass; stabiler, verrauschter $\to$ Tiefpass; zusammen 1. Der \textbf{Ausgang} $\theta$ wird zurückgeführt; wer den Gyro separat integriert, behält die Drift. Restfehler $\tau b$. $\alpha$ gross: ruhig, Bias wirkt stärker.
+\thema{Kalman} Predict $\hat x^+=F\hat x+Gu$, Update $\hat x=\hat x^++K\nu$, $\nu$ = Messung $-$ Vorhersage. $K$ passt sich an, braucht ein Modell und mehr Rechenzeit.
+\code{imu}{imu}[2]

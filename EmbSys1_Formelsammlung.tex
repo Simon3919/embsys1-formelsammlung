@@ -1,0 +1,41 @@
+% ============================================================================
+%  Formelsammlung Embedded Systems 1 (EmbSys1), OST
+%  Autor:  Simon Widmer
+%  Dozent: Prof. Dr. Andreas Breitenmoser
+%
+%  Kompilieren:  latexmk     (Hilfsdateien landen in build/)
+%                (oder 3x pdflatex, damit Verweise und Navigation stimmen)
+%  Aufbau:       praeambel.tex     Pakete, Farben, Schriftgrössen, Boxen, Makros
+%                codestil.tex      Code-Boxen, mit Anleitung
+%                kapitel/*.tex     ein File pro Kapitel
+%                grafiken/*.tex    ein File pro Bild, einbinden mit \grafik{name}
+%                code/*.c          alle Codebeispiele, einbinden mit \code{datei}{bereich}
+%                titelbild.tex     Grafik der Titelbox
+%  Seitenlimit:  Die Prüfung erlaubt eine Zusammenfassung von maximal 4 Seiten.
+%  Anpassen:     Boxen    formel / rezept / achtung / beispiel
+%                Tabellen tabelle
+%                Makros   \thema{Stichwort}, \eng{englischer Begriff}, \siehe{label}, \cd{code im Text}
+%                Code     nur in code/ ändern, danach  bash code/pruefen.sh
+%                Farben, Schriftgrössen, Abstände: zuoberst in praeambel.tex
+%                Neues Kapitel: File hier einbinden und in praeambel.tex bei
+%                \navigation einen Eintrag ergänzen
+% ============================================================================
+\documentclass[8pt,a4paper,landscape]{extarticle}
+\input{praeambel}
+\title{EmbSys1 Formelsammlung}
+\author{Simon Widmer}
+
+\begin{document}
+\begin{multicols*}{4}
+\input{kapitel/00_titel}
+\input{kapitel/01_system}
+\input{kapitel/02_sensorik}
+\input{kapitel/03_antrieb}
+\input{kapitel/04_power}
+\input{kapitel/05_bus}
+\input{kapitel/06_usb}
+\input{kapitel/07_lan}
+\input{kapitel/08_ble}
+\input{kapitel/09_anhang}
+\end{multicols*}
+\end{document}

@@ -1,0 +1,13 @@
+% Kaskade: Position (langsam), Drehzahl (mittel), Strom (schnell)
+\begin{tikzpicture}[bild,r/.style={block,minimum width=9.2mm,minimum height=6mm}]
+  \node[summe] (s1) at (0,0) {}; \node[r] (r1) at (7.7,0) {Position\\[-0.3mm]P};
+  \node[summe] (s2) at (16,0) {}; \node[r] (r2) at (23.7,0) {Drehzahl\\[-0.3mm]PI};
+  \node[summe] (s3) at (32,0) {}; \node[r] (r3) at (39.7,0) {Strom\\[-0.3mm]PI};
+  \node[r,fill=black!6] (m) at (51.5,0) {PWM,\\[-0.3mm]Motor};
+  \draw[pfeil] (-4.6,0) -- node[above left,inner sep=0.4mm,xshift=0.9mm] {$\varphi_\mathrm{soll}$} (s1); \draw[pfeil] (s1) -- (r1);
+  \draw[pfeil] (r1) -- (s2); \draw[pfeil] (s2) -- (r2); \draw[pfeil] (r2) -- (s3); \draw[pfeil] (s3) -- (r3); \draw[pfeil] (r3) -- (m);
+  \draw (m.east) -- (59,0);
+  \draw[pfeil,blau] (m.250) |- (32,-5) -- (s3); \draw[pfeil,blau] (m.290) |- (16,-7.4) -- (s2); \draw[pfeil,blau] (59,0) |- (0,-9.8) -- (s1);
+  \foreach \s in {s1,s2,s3} \node[below left,inner sep=0.3mm,blau] at (\s.250) {$-$};
+  \node[wort,text=blau] at (40,-5) {$i$}; \node[wort,text=blau] at (30,-7.4) {$\omega$}; \node[wort,text=blau] at (20,-9.8) {$\varphi$};
+\end{tikzpicture}

@@ -1,0 +1,11 @@
+% H-Brücke: vier Schalter mit Freilaufdioden, Motor in der Mitte
+\begin{tikzpicture}[bild,x=0.9mm,y=0.9mm]
+  \foreach \x in {0,16} { \draw (\x,18) -- (\x,16) (\x,12) -- (\x,6) (\x,2) -- (\x,0);
+    \foreach \y in {12,2} {\draw (\x,\y) -- ++(-2,3.6); \draw (\x,\y+4) -- (\x,\y+4);
+      \draw (\x,\y) -- ++(3,0) -- ++(0,1.2) (\x,\y+4) -- ++(3,0) -- ++(0,-1.2);
+      \draw[fill=white] (\x+2,\y+1.2) -- ++(2,0) -- ++(-1,1.6) -- cycle; \draw (\x+2,\y+2.8) -- ++(2,0);}}
+  \draw (0,18) -- (16,18) (8,18) -- (8,19.4) node[above,inner sep=0.4mm] {$V_\mathrm{bat}$}; \draw (0,0) -- (16,0) (8,0) -- (8,-1.2) (6.6,-1.2) -- (9.4,-1.2);
+  \draw (0,9) -- (16,9); \draw[fill=white] (8,9) circle[radius=2.5]; \node at (8,9) {M};
+  \node at (-3.8,14) {S1}; \node at (-3.8,4) {S2}; \node at (12.2,14) {S3}; \node at (12.2,4) {S4};
+  \fill (0,9) circle[radius=0.35] (16,9) circle[radius=0.35];
+\end{tikzpicture}

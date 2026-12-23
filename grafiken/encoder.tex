@@ -1,0 +1,8 @@
+% Inkrementalencoder: A, B um 90 Grad versetzt, Z einmal pro Umdrehung
+\begin{tikzpicture}[bild]
+  \foreach \i in {0,...,8} \draw[hilfe] (2.5*\i+2.5,-7.8) -- (2.5*\i+2.5,2.8);
+  \draw[sig] (0,0) -- (2.5,0) -- (2.5,2) -- (7.5,2) -- (7.5,0) -- (12.5,0) -- (12.5,2) -- (17.5,2) -- (17.5,0) -- (22.5,0) -- (22.5,2) -- (25,2);
+  \draw[sigb] (0,-3.6) -- (5,-3.6) -- (5,-1.6) -- (10,-1.6) -- (10,-3.6) -- (15,-3.6) -- (15,-1.6) -- (20,-1.6) -- (20,-3.6) -- (25,-3.6);
+  \draw[line width=0.8pt,black!70] (0,-7.2) -- (12.5,-7.2) -- (12.5,-5.2) -- (15,-5.2) -- (15,-7.2) -- (25,-7.2);
+  \node[left,inner sep=0.6mm] at (0,1) {A}; \node[left,inner sep=0.6mm] at (0,-2.6) {B}; \node[left,inner sep=0.6mm] at (0,-6.2) {Z};
+\end{tikzpicture}

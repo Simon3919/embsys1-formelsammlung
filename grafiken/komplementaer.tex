@@ -1,0 +1,11 @@
+% Komplementärfilter: langsamer, genauer Sensor über Tiefpass, schneller, driftender Sensor über Hochpass
+\begin{tikzpicture}[bild]
+  \node[block,minimum width=13mm] (w) at (13,8) {Winkel aus $a$};
+  \node[block,minimum width=13mm] (i) at (13,0) {$\int\!\omega\,\mathrm{d}t$};
+  \node[block,minimum width=12mm] (t) at (33,8) {Tiefpass\\[-0.3mm]$1-\alpha$};
+  \node[block,minimum width=12mm] (h) at (33,0) {Hochpass\\[-0.3mm]$\alpha$};
+  \node[summe] (s) at (49,4) {$+$};
+  \draw[pfeil] (-1,8) node[left,inner sep=0.4mm] {Acc} -- (w); \draw[pfeil] (-1,0) node[left,inner sep=0.4mm] {Gyro} -- (i);
+  \draw[pfeil] (w) -- (t); \draw[pfeil] (i) -- (h);
+  \draw[pfeil] (t) -| (s); \draw[pfeil] (h) -| (s); \draw[pfeil] (s) -- (56,4) node[right,inner sep=0.4mm] {$\theta$};
+\end{tikzpicture}

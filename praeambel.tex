@@ -1,0 +1,183 @@
+% ============================================================================
+%  Präambel der EmbSys1-Formelsammlung: Pakete, Farben, Grössen, Boxen, Makros
+% ============================================================================
+\usepackage{etoolbox}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\babelhyphenation[ngerman]{CONNECT CONNACK PUBLISH PUBACK PUBREC PUBREL PUBCOMP SUBSCRIBE SUBACK
+  UNSUBSCRIBE UNSUBACK PINGREQ PINGRESP DISCONNECT RETAIN ERROR}   % diese Namen nie trennen
+\usepackage{amsmath,mathtools}
+\usepackage{newtxtext,newtxmath}           % schmale Schrift, auch klein gut lesbar
+\usepackage[varqu]{zi4}                    % Inconsolata für den Code, gerade Anführungszeichen
+\input{glyphtounicode}\pdfgentounicode=1    % damit die Textsuche im PDF alles findet
+\usepackage{microtype}
+\usepackage[a4paper,landscape,left=6mm,right=6mm,top=8.6mm,bottom=5.4mm]{geometry}
+\usepackage{multicol,booktabs,tabularx,array}
+\usepackage{graphicx,enumitem,titlesec,eso-pic,lastpage,listings}
+\usepackage{xcolor}
+\usepackage[skins,breakable]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks,linktoc=all,bookmarksnumbered,bookmarksopen,bookmarksopenlevel=1,pdfusetitle,
+            pdfpagemode=UseNone,pdfstartview=Fit]{hyperref}
+
+% ---------------------------------------------------------------- Farben ----
+% Gedämpfte Töne. Für ein anderes Farbschema nur diesen Block ändern.
+\definecolor{haupt}{RGB}{50,50,54}
+\definecolor{kapitelgrau}{RGB}{222,222,225} % Kapitelbalken
+\definecolor{grau}{RGB}{125,125,130}
+\definecolor{grauhell}{RGB}{243,243,245}    % Formel
+\definecolor{blau}{RGB}{70,106,144}
+\definecolor{blauhell}{RGB}{239,243,248}    % Rezept
+\definecolor{gruen}{RGB}{98,138,112}
+\definecolor{gruenhell}{RGB}{240,246,241}
+\definecolor{rot}{RGB}{176,82,74}
+\definecolor{rothell}{RGB}{251,241,239}     % Achtung
+\definecolor{orange}{RGB}{200,126,58}
+\definecolor{orangehell}{RGB}{252,246,237}  % Beispiel
+
+% ---------------------------------------------------------- Schriftgrössen ---
+% Alles hängt an diesen Grössen: {Schrift}{Zeilenabstand}.
+\renewcommand{\normalsize}{\fontsize{7}{7.95}\selectfont}
+\renewcommand{\small}{\fontsize{6.6}{7.5}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{6.3}{7.1}\selectfont}
+\renewcommand{\scriptsize}{\fontsize{5.9}{6.6}\selectfont}       % Beschriftung in Grafiken
+\renewcommand{\tiny}{\fontsize{5.2}{5.8}\selectfont}
+\newcommand{\kapitelgroesse}{\fontsize{8.6}{9.6}\selectfont}
+\newcommand{\abschnittgroesse}{\fontsize{7.6}{8.4}\selectfont}
+\DeclareMathSizes{7}{7}{5.4}{4.6}\DeclareMathSizes{6.6}{6.6}{5.2}{4.5}
+\DeclareMathSizes{6.3}{6.3}{5}{4.4}\DeclareMathSizes{5.9}{5.9}{4.8}{4.2}\DeclareMathSizes{5.2}{5.2}{4.4}{4}
+
+% --------------------------------------------------------------- Abstände ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.3pt plus 0.5pt minus 0.3pt}
+\setlength{\columnsep}{3.6mm}
+\setlength{\columnseprule}{0.3pt}
+\def\columnseprulecolor{\color{black!22}}
+\raggedcolumns
+\raggedbottom
+\setlist{nosep,leftmargin=0.9em,topsep=0.5pt,labelsep=0.35em}
+\setlist[enumerate]{label=\arabic*.,leftmargin=1.25em}
+\renewcommand{\arraystretch}{1.0}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{1.8pt plus 0.5pt minus 1pt}%
+  \setlength{\belowdisplayskip}{1.8pt plus 0.5pt minus 1pt}%
+  \setlength{\abovedisplayshortskip}{1pt plus 0.5pt}%
+  \setlength{\belowdisplayshortskip}{1.2pt plus 0.5pt}}
+\allowdisplaybreaks
+\setlength{\lineskip}{1pt}\setlength{\lineskiplimit}{0.5pt}       % Abstand bei hohen Brüchen im Text
+\setlength{\normallineskip}{1pt}\setlength{\normallineskiplimit}{0.5pt}
+\setlength{\multicolsep}{1pt}
+\setlength{\belowbottomsep}{1pt}\setlength{\abovetopsep}{0.6pt}
+\setlength{\aboverulesep}{0.5pt}\setlength{\belowrulesep}{0.9pt}
+\setlength{\heavyrulewidth}{0.5pt}\setlength{\lightrulewidth}{0.3pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{1.5em}
+
+% -------------------------------------------------------- Überschriften -----
+% Kapitel: grauer Balken; Abschnitt: Titel mit Linie. \genugplatz verhindert einsame
+% Titel: Bleiben nur wenige Zeilen übrig, beginnt der Titel in der nächsten Spalte.
+\newcommand{\genugplatz}[1]{\par\vskip 0pt plus #1\penalty0\vskip 0pt plus -#1\relax}
+\NewMarkClass{kapitel}\NewMarkClass{ende}   % für die Navigationszeile
+\titleformat{\section}[block]{\bfseries\kapitelgroesse}{}{0pt}{\kapitelband}
+\titlespacing*{\section}{0pt}{0pt}{0.8pt}
+\newcommand{\kapitelband}[1]{%
+  \begin{tcolorbox}[enhanced,colback=kapitelgrau,boxrule=0pt,frame hidden,arc=1.1mm,boxsep=0pt,
+     left=1.8mm,right=1.4mm,top=0.75mm,bottom=0.75mm,nobeforeafter,box align=bottom,halign=flush left]
+  \hangindent=1.5em\makebox[1.5em][l]{\thesection.}#1\end{tcolorbox}}
+\titleformat{\subsection}[block]{\bfseries\abschnittgroesse}{}{0pt}{\abschnittlinie}
+\newcommand{\abschnittlinie}[1]{\begin{minipage}[t]{\linewidth}\raggedright
+  \thesubsection\hspace{0.5em}#1\\[-1.55ex]{\color{black!55}\rule{\linewidth}{0.4pt}}\end{minipage}}
+\titlespacing*{\subsection}{0pt}{2.2pt plus 1.4pt minus 0.6pt}{0.2pt plus 0.4pt}
+\makeatletter
+\pretocmd{\section}{\ifnum\value{section}>0 \InsertMark{ende}{\thesection}\genugplatz{2.5\baselineskip}\vspace{4pt plus 2.5pt minus 1pt}\fi}{}{}
+\pretocmd{\subsection}{\if@nobreak\else\genugplatz{\baselineskip}\fi}{}{}
+\makeatother
+\newcommand{\thema}[1]{\par\textbf{#1}\enspace}
+
+% ---------------------------------------------------------- Navigation ------
+% Anklickbare Zeile am oberen Seitenrand. Kapitel dieser Seite sind schwarz.
+\pagestyle{empty}
+\renewcommand{\sectionmark}[1]{\InsertMark{kapitel}{\thesection}}
+\newcommand{\nav}[3]{% Nummer, Label, Kurztitel
+  \hyperref[#2]{\ifnum#1<\vonkap\relax\color{grau}\else\ifnum#1>\biskap\relax\color{grau}\else\color{black}\bfseries\fi\fi #1\;#3}}
+\newcommand{\navigation}{%
+  \nav{1}{kap:system}{System, Zustandsautomat}\hfill
+  \nav{2}{kap:sensorik}{Sensorik}\hfill
+  \nav{3}{kap:antrieb}{Antriebe, Regelung}\hfill
+  \nav{4}{kap:power}{Low Power, Zeit}\hfill
+  \nav{5}{kap:bus}{Netzwerke, Modbus, CAN}\hfill
+  \nav{6}{kap:usb}{USB}\hfill
+  \nav{7}{kap:lan}{Ethernet, WiFi, MQTT}\hfill
+  \nav{8}{kap:ble}{Bluetooth Low Energy}\hfill
+  \nav{9}{kap:zahlen}{Zahlen}}
+\newcommand{\navrand}{6mm}\newcommand{\navbreite}{272mm}
+\newcommand{\navzeile}{\normalfont
+  \edef\vonkap{\TopMark{kapitel}}\edef\biskap{\LastMark{kapitel}}%
+  \ifx\biskap\empty\else
+  \edef\fertig{\TopMark{ende}}%
+  \ifx\vonkap\empty\edef\vonkap{\FirstMark{kapitel}}\else
+  \ifx\vonkap\fertig\edef\vonkap{\FirstMark{kapitel}}\fi\fi
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0pt] at ([xshift=\navrand,yshift=-4.1mm]current page.north west)
+      {\small\makebox[\navbreite][s]{\navigation}};
+    \node[anchor=north east,inner sep=0pt] at ([xshift=-\navrand,yshift=-4.1mm]current page.north east)
+      {\small\color{grau}\thepage\,/\,\pageref*{LastPage}};
+    \draw[black!22,line width=0.3pt] ([xshift=\navrand,yshift=-7.2mm]current page.north west) -- ([xshift=-\navrand,yshift=-7.2mm]current page.north east);
+  \end{tikzpicture}\fi}
+\AddToShipoutPictureBG{\navzeile}
+
+% ----------------------------------------------------------------- Boxen ----
+\tcbset{fsbox/.style={enhanced,boxrule=0.35pt,arc=1mm,halign=flush left,boxsep=0pt,
+   left=1.2mm,right=1mm,top=0.75mm,bottom=0.75mm,before skip=1.6pt plus 0.9pt,after skip=1.6pt plus 0.9pt,
+   fonttitle=\bfseries,coltitle=black,fontupper=\setlength{\parskip}{0.8pt},
+   attach title to upper={\enspace}}}
+% Formel: das Wichtigste | Rezept: Vorgehen | Achtung: Stolperstein | Beispiel
+\newtcolorbox{formel}[1][]{fsbox,colback=grauhell,colframe=black!22,
+   fontupper={\setlength{\parskip}{0.8pt}\lineskiplimit=1.8pt\lineskip=2.2pt\relpenalty10000\relax\binoppenalty10000\relax},#1} % Umbruch nur zwischen Formeln
+\newtcolorbox{rezept}[2][]{fsbox,colback=blauhell,colframe=blau!38,title={#2},#1}
+\newtcolorbox{achtung}[1][]{fsbox,colback=rothell,colframe=rot!38,title={Achtung:},#1}
+\newtcolorbox{beispiel}[2][]{fsbox,colback=orangehell,colframe=orange!42,title={#2},#1}
+
+% -------------------------------------------------------------- Tabellen ----
+% \begin{tabelle} links & rechts\\ ... \end{tabelle}    Linie oben und unten, zweite Spalte bricht um
+% \begin{tabelle}[@{}lXX@{}] ... \end{tabelle}         andere Spalten
+\NewDocumentEnvironment{tabelle}{O{@{}l@{\hspace{1.4mm}}X@{}}+b}{\par\begin{tabularx}{\linewidth}{#1}\toprule #2\bottomrule\end{tabularx}\par}{}
+
+% ---------------------------------------------------------------- Makros ----
+\newcommand{\eng}[1]{\textit{(#1)}}              % englischer Fachbegriff
+\newcommand{\siehe}[1]{{\color{blau}$\rightarrow$\,\ref{#1}}}  % anklickbar
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\grafik}[1]{\par\vspace{1.2pt plus 0.8pt}{\centering\input{grafiken/#1}\par}\vspace{0.8pt plus 0.8pt}}  % Bild aus grafiken/
+
+% -------------------------------------------------------- TikZ-Bausteine ----
+\tikzset{
+  >={Stealth[length=1.35mm,width=1mm]},
+  bild/.style={x=1mm,y=1mm,line width=0.45pt,font=\scriptsize,line join=round},
+  achse/.style={->,line width=0.45pt,black!80},
+  sig/.style={blau,line width=0.8pt},
+  sigb/.style={orange,line width=0.8pt},
+  hilfe/.style={black!30,line width=0.3pt},
+  block/.style={draw=black!70,line width=0.45pt,rounded corners=0.5mm,fill=white,minimum width=8mm,minimum height=4mm,inner sep=0.7mm,align=center},
+  zustand/.style={draw=blau!80,line width=0.5pt,fill=blauhell,rounded corners=1.2mm,minimum width=12mm,minimum height=5mm,inner sep=0.7mm,align=center},
+  pfeil/.style={->,line width=0.5pt,black!80},
+  summe/.style={draw=black!70,line width=0.45pt,circle,fill=white,minimum size=2.6mm,inner sep=0pt},
+  mass/.style={<->,line width=0.35pt,black!65,>={Stealth[length=1mm,width=0.75mm]}},
+  wort/.style={fill=white,inner sep=0.5pt,outer sep=0.4pt}   % Beschriftung, deckt Linien ab
+}
+
+% Rahmen eines Protokolls: \rahmen{Breite in mm/Feld/Länge, ...}. Mit einem Stern vor dem
+% Feld (8/*ID/11) wird es blau hinterlegt. Darunter steht die Länge in Bits oder Bytes.
+\tikzset{feld/.style={draw=black!55,line width=0.4pt,fill=white,minimum height=3.1mm,text height=1.45mm,text depth=0.35mm,inner sep=0pt,outer sep=0pt,anchor=west}}
+\makeatletter
+\newcommand{\rahmen}[1]{\par\vspace{1pt plus 0.6pt}{\centering\begin{tikzpicture}[bild]\coordinate (r) at (0,0);
+  \foreach \b/\t/\n in {#1} {\expandafter\@ifstar\expandafter{\expandafter\rahmenblau\expandafter}\expandafter{\expandafter\rahmenweiss\expandafter}\t\relax
+    \node[anchor=north,inner sep=0.45mm,black!65,font=\tiny] at (f.south) {\n\vphantom{b}};\coordinate (r) at (f.east);}
+  \end{tikzpicture}\par}\vspace{0.4pt plus 0.6pt}}
+\def\rahmenblau#1\relax{\node[feld,fill=blau!18,minimum width=\b mm] (f) at (r) {#1};}
+\def\rahmenweiss#1\relax{\node[feld,minimum width=\b mm] (f) at (r) {#1};}
+\makeatother
+
+\input{codestil}        % Code-Boxen: \code{datei}{bereich}

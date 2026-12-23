@@ -1,0 +1,15 @@
+% CAN-Arbitrierung: drei Knoten senden gleichzeitig, 0 (dominant) gewinnt
+\begin{tikzpicture}[bild,x=3.7mm]
+  \foreach \i in {0,...,12} \draw[hilfe] (\i,-13.2) -- (\i,3.4);
+  \foreach \t [count=\i from 0] in {SOF,10,9,8,7,6,5,4,3,2,1,0} \node[inner sep=0pt] at (\i+0.5,4.4) {\t};
+  % \zug{y}{Farbe}{Bits}: Pegelverlauf aus einer Bitliste
+  \newcommand{\zug}[3]{\def\alt{2}\foreach \b [count=\i from 0,remember=\b as \alt (initially 1)] in {#3} {%
+    \draw[#2,line width=0.7pt] (\i,{#1+2.2*\alt}) -- (\i,{#1+2.2*\b}) -- (\i+1,{#1+2.2*\b});}}
+  \zug{0}{blau}{0,0,0,1,0,1,0,0,1,0,1,1}
+  \zug{-4}{black!55}{0,0,0,1,0,1,1}
+  \zug{-8}{black!55}{0,0,0,1,1}
+  \zug{-12}{orange}{0,0,0,1,0,1,0,0,1,0,1,1}
+  \draw[black!40,line width=0.5pt,densely dotted] (7,-1.8) -- (12,-1.8) (5,-5.8) -- (12,-5.8);
+  \node[anchor=east,inner sep=0.7mm] at (0,1.1) {A 0x14B}; \node[anchor=east,inner sep=0.7mm] at (0,-2.9) {B 0x16x}; \node[anchor=east,inner sep=0.7mm] at (0,-6.9) {C 0x18x}; \node[anchor=east,inner sep=0.7mm] at (0,-10.9) {Bus};
+  \node[anchor=west,wort] at (7.2,-3) {verliert}; \node[anchor=west,wort] at (5.2,-7) {verliert};
+\end{tikzpicture}

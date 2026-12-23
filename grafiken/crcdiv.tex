@@ -1,0 +1,11 @@
+% CRC von Hand: Division 1101 000 : 1011, Rest 001. \zeile{y}{Spalte der ersten Ziffer}{Ziffern}
+\begin{tikzpicture}[bild,x=1.75mm,y=2.45mm]
+  \newcommand{\zeile}[3]{\foreach \z [count=\i from 0] in {#3} \node[inner sep=0pt,outer sep=0pt,anchor=base] at (#2+\i,-#1) {\z};}
+  \zeile{0}{0}{1,1,0,1,0,0,0} \zeile{1}{0}{1,0,1,1}
+  \zeile{2}{1}{1,1,0,0} \zeile{3}{1}{1,0,1,1}
+  \zeile{4}{2}{1,1,1,0} \zeile{5}{2}{1,0,1,1}
+  \zeile{6}{3}{1,0,1,0} \zeile{7}{3}{1,0,1,1}
+  \zeile{8}{4}{\textbf{0},\textbf{0},\textbf{1}}
+  \foreach \y/\x in {1/0,3/1,5/2,7/3} \draw[line width=0.3pt,black!60] (\x-0.4,-\y-0.21) -- (\x+3.4,-\y-0.21);
+  \node[anchor=base west,inner sep=0pt] at (4.6,-1) {$\leftarrow G$}; \node[anchor=base west,inner sep=0pt] at (7.4,-8) {CRC};
+\end{tikzpicture}

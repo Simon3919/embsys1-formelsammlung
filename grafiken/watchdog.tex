@@ -1,0 +1,10 @@
+% Window Watchdog: Der Zähler T fällt, Auffrischen ist nur zwischen W und 0x3F erlaubt
+\begin{tikzpicture}[bild]
+  \fill[rot!10] (0,6.5) rectangle (58,10.4); \fill[gruen!15] (0,2) rectangle (58,6.5);
+  \draw[hilfe] (0,6.5) -- (58,6.5) (0,2) -- (58,2);
+  \draw[sig] (0,10.4) -- (15,4.4) -- (15,10.4) -- (36,2) -- (36,0.1);   % Steigung 0.4
+  \draw[achse] (0,0) -- (60,0) node[below left,inner sep=0.6mm] {$t$}; \draw[achse] (0,0) -- (0,12.2) node[right,inner sep=0.6mm] {$T$};
+  \node[left,inner sep=0.6mm] at (0,6.5) {$W$}; \node[left,inner sep=0.6mm] at (0,2) {\cdk{0x3F}};
+  \node[inner sep=0pt] at (47.5,8.5) {zu früh: Reset}; \node[inner sep=0pt] at (47.5,4.3) {Auffrischen erlaubt};
+  \node[below,inner sep=0.7mm] at (15,0) {aufgefrischt}; \node[below,inner sep=0.7mm] at (36,0) {zu spät: Reset};
+\end{tikzpicture}

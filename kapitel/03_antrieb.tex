@@ -1,0 +1,104 @@
+% Kapitel 3: DC-Motor, H-Brücke, PWM, Encoder, Regler, Kaskade, Bewegungsprofile, weitere Motoren
+\section{Antriebe und Regelung}\label{kap:antrieb}
+
+\subsection{DC-Motor}
+\begin{formel}
+$u=Ri+L\dfrac{\mathrm di}{\mathrm dt}+k\omega$\hfill $J\dfrac{\mathrm d\omega}{\mathrm dt}=k\,i-M_R-M_L$\\
+\textbf{Stationär} $n=k_nU-\dfrac{\Delta n}{\Delta M}M$\hfill $n_0=k_nU$\hfill $M=k_MI$\\
+\textbf{Stillstand} $I_A=\dfrac UR$, $M_H=k_MI_A$\hfill $\dfrac{\Delta n}{\Delta M}=\dfrac{n_0}{M_H}=\dfrac{30\,000}{\pi}\dfrac{R}{k_M^2}$\\
+mit U/min, V, A, \textbf{mNm}: $k_nk_M=9549$\hfill in SI: $k=k_T=k_E$\\
+$P_\mathrm{el}=UI$\hfill $P_\mathrm{mech}=\tfrac{\pi}{30}\,n\,M$ ($M$ in \textbf{Nm})\hfill $P_J=RI^2$\\
+$\eta=P_\mathrm{mech}/P_\mathrm{el}$\hfill $\eta_\mathrm{max}=\bigl(1-\sqrt{I_0/I_A}\,\bigr)^2$\hfill ($I_0$ Leerlaufstrom)\\
+Zeitkonstanten: elektrisch $\tau_e=L/R$\hfill mechanisch $\tau_m=JR/k^2$
+\end{formel}
+Höhere Spannung verschiebt die Kennlinie parallel nach oben. Konstante Spannung: $n$ exponentiell, 63\,\% nach $\tau_m$. Konstanter Strom: lineare Rampe.
+
+\subsection{H-Brücke und PWM}
+\begin{minipage}{0.345\linewidth}\grafik{hbruecke}\end{minipage}\hfill
+\begin{minipage}{0.64\linewidth}
+\begin{tabelle}
+S1 + S4 & vorwärts\\
+S3 + S2 & rückwärts\\
+S2 + S4 & bremsen (oder S1 + S3)\\
+keiner & Freilauf \eng{coast}\\
+S1 + S2 & \textbf{Kurzschluss} \eng{shoot-through}, ebenso S3 + S4\\
+\end{tabelle}
+\end{minipage}\par
+\textbf{Dead time}: Beim Umschalten sind kurz beide Schalter einer Seite aus. \textbf{Freilaufdiode}: führt den Strom der Motorinduktivität weiter, wenn ein Schalter öffnet. Hohe PWM-Frequenz: kleiner Stromripple, mehr Schaltverluste.
+\begin{formel}
+\textbf{PWM} $D=\dfrac{\mathit{CCR}}{\mathit{ARR}+1}$\hfill $\overline{U}=D\,U_B$, im Gegentakt $(2D-1)\,U_B$\\
+$f=\dfrac{f_\mathrm{clk}}{(\mathit{PSC}+1)(\mathit{ARR}+1)}$\hfill Auflösung $\dfrac{1}{\mathit{ARR}+1}$
+\end{formel}
+
+\subsection{Encoder}
+\begin{minipage}{0.44\linewidth}\grafik{encoder}\end{minipage}\hfill
+\begin{minipage}{0.54\linewidth}
+A vor B: im Uhrzeigersinn (CW), B vor A: CCW. \textbf{Z}: 1 Puls pro Umdrehung = Referenz. TI1 zählt beide Flanken von A ($k=2$), TI12 alle Flanken ($k=4$).
+\end{minipage}\par
+\begin{formel}
+$n=\dfrac{60\,\Delta\mathit{cnt}}{k\,N\,T_s}$ in U/min, $N$ Striche\hfill Winkelauflösung $\dfrac{360^\circ}{kN}$
+\end{formel}
+Schnell: Impulse pro $T_s$ zählen. Langsam: Zeit zwischen zwei Flanken messen. Der Encoder ist relativ, nach dem Einschalten ist \textbf{Homing} nötig.
+\code{encoder}{encoder}
+
+\subsection{Regler}
+\thema{Zweipunkt} \eng{bang-bang} ein bei $e>+h$, aus bei $e<-h$, dazwischen halten. Hysterese $h$ verhindert dauerndes Schalten. Schwingt immer.
+\begin{formel}
+$e=\text{Sollwert}-\text{Istwert}$\hfill $u(t)=K_pe+K_i\int e\,\mathrm dt+K_d\,\dfrac{\mathrm de}{\mathrm dt}$\\
+\textbf{Stellungsform} $u_n=K_pe_n+K_iT_s\sum e+\dfrac{K_d}{T_s}(e_n-e_{n-1})$\\
+\textbf{Geschwindigkeitsform} $u_n=u_{n-1}+K_p(e_n-e_{n-1})$\\
+\hspace*{1.2em}$+\,K_iT_s\,e_n+\dfrac{K_d}{T_s}(e_n-2e_{n-1}+e_{n-2})$\\
+Im Code: $k_I=K_iT_s$\hfill $k_D=K_d/T_s$\hfill bei neuem $T_s$ anpassen
+\end{formel}
+\begin{tabelle}[@{}l@{\hspace{2.5mm}}*{4}{>{\raggedright\arraybackslash}X}@{}]
+höher & Anstieg & Überschw. & Ausregeln & bleib. Abw.\\\midrule
+$K_p$ & schneller & grösser & ähnlich & kleiner\\
+$K_i$ & schneller & grösser & länger & \textbf{null}\\
+$K_d$ & ähnlich & \textbf{kleiner} & kürzer & ähnlich\\
+\end{tabelle}
+\begin{tabelle}
+\textbf{Problem} & Ursache $\to$ Abhilfe\\\midrule
+\textbf{Takt} & \cd{HAL_Delay} blockiert, die Periode wird um die Rechenzeit länger, $k_I$ und $k_D$ stimmen nicht $\to$ Timer-Interrupt\\
+\textbf{Kick} & Sollwertsprung macht Spitze im D-Anteil $\to$ D auf Messwert\\
+\textbf{Windup} & I-Anteil läuft bei gesättigtem Ausgang weiter $\to$ begrenzen oder nicht integrieren\\
+\textbf{Rauschen} & D verstärkt es $\to$ Tiefpass vor D oder kein D\\
+\textbf{Stoss} & neues $K_i$ im Betrieb $\to$ $K_i$ in die Summe nehmen; Regler einschalten $\to$ Summe = aktueller Ausgang\\
+\end{tabelle}
+\code{pid}{pid}
+\thema{Vorsteuerung} \eng{feedforward} Sollwert oder gemessene Störung über inverses Modell direkt auf den Ausgang, zusätzlich zur Regelung.
+
+\subsection{Kaskade und digitale Regelung}
+\grafik{kaskade}
+Innen am schnellsten, pro Stufe Faktor 5 bis 10 (z.\,B. Strom 10\,kHz, Drehzahl 1\,kHz, Position 100\,Hz). \textbf{Von innen nach aussen einstellen}. Position ohne I, Strom ohne D (Rauschen). Strom synchron zur PWM messen, Mittelwert über eine Periode.
+\begin{formel}
+Verzögerung $T_d\approx\dfrac{T_s}{2}+T_\mathrm{comp}$\hfill Phasenverlust $\Delta\varphi=-360^\circ f\,T_d$
+\end{formel}
+\textbf{Entwurf} indirekt: Regler zeitkontinuierlich entwerfen, dann diskretisieren. Direkt: Strecke diskretisieren, Regler zeitdiskret entwerfen.
+
+\subsection{Bewegungsprofile}
+\textbf{Path}: nur Geometrie. \textbf{Trajectory} $q(t)$: mit Zeit, also auch $v$ und $a$. \textbf{Jerk} = $\dot a$; Sprung in $a$ regt Schwingungen an (Trapez, kubisch), quintisch beginnt und endet mit $a=0$.\par
+\begin{minipage}{0.45\linewidth}\grafik{trapez}\end{minipage}\hfill
+\begin{minipage}{0.54\linewidth}
+\begin{formel}[left=0.9mm,right=0.4mm]
+\textbf{Trapez} (LSPB), $\Delta q=q_f-q_0$\\
+$t_b=\dfrac{V}{\alpha}=\dfrac{V\,t_f-\Delta q}{V}$\\
+$t_f=\dfrac{\Delta q}{V}+\dfrac{V}{\alpha}$\\
+möglich für $\dfrac{\Delta q}{t_f}<V\le\dfrac{2\Delta q}{t_f}$\\
+\textbf{Dreieck} bei $\Delta q<V^2/\alpha$:\\
+$t_s=\dfrac{t_f}{2}=\sqrt{\Delta q/\alpha}$, $V=\alpha\,t_s$
+\end{formel}
+\end{minipage}\par
+\begin{formel}
+$q=q_0+\frac{\alpha}{2}t^2$ \;|\; $\dfrac{q_f+q_0-Vt_f}{2}+Vt$ \;|\; $q_f-\frac{\alpha}{2}(t_f-t)^2$\\
+\textbf{Kubisch} $q=q_0+\Delta q\,(3\tau^2-2\tau^3)$\hfill $c_v=1.5$, $c_a=6$\\
+\textbf{Quintisch} $q=q_0+\Delta q\,(10\tau^3-15\tau^4+6\tau^5)$\hfill $1.875$, $5.77$\\
+$\tau=t/t_f$\hfill $v_\mathrm{max}=c_v\Delta q/t_f$\hfill $a_\mathrm{max}=c_a\Delta q/t_f^2$
+\end{formel}
+
+\subsection{Weitere Antriebe und Schutz}
+\begin{tabelle}
+\textbf{Stepper} & Schrittwinkel $360^\circ/(\text{Phasen}\cdot\text{Zähne})$, 200 Schritte: $1.8^\circ$. Folge 1010, 1001, 0101, 0110. Bipolar: 2 H-Brücken. Ohne Encoder, kann Schritte verlieren\\
+\textbf{Servo} & Puls 0.5\,/\,1.5\,/\,2.5\,ms = $0^\circ$\,/\,$90^\circ$\,/\,$180^\circ$, alle 20\,ms\\
+\textbf{BLDC} & kommutiert mit 3 Hall-Sensoren, 3 Halbbrücken\\
+\textbf{Schutz} & Soft Limit: am Endwert nur noch zurück. Übertemperatur mit Hysterese: Regler aus, PWM 0\\
+\end{tabelle}

@@ -1,0 +1,58 @@
+% Kapitel 1: System, Mikrocontroller, Programmablauf, Zustandsautomat
+\section{System und Zustandsautomat}\label{kap:system}
+
+\subsection{Eingebettetes System und Entwurf}
+\textbf{Embedded System}: Hard- und Software eng gekoppelt, eine feste Aufgabe, Teil eines grösseren Systems, reaktiv, knappe Ressourcen. \textbf{CPS} \eng{cyber-physical system}: Embedded System + physikalischer Prozess. \textbf{Zeit gehört zur Korrektheit}: Ein richtiger Wert zu spät ist falsch.\par
+\textbf{Sense} (beobachten, Sensor) $\to$ \textbf{Think} (entscheiden, Regler) $\to$ \textbf{Act} (beeinflussen, Aktor), dazu \textbf{Communicate} (austauschen, Netz).
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+\textbf{Modeling} & \textbf{was} tut es? & Lastenheft, vom Kunden\\
+\textbf{Design} & \textbf{wie} tut es das? & Pflichtenheft, vom Lieferanten\\
+\textbf{Analysis} & \textbf{warum} tut es das? & Test, Verifizierung, Validierung\\
+\end{tabelle}
+\thema{V-Modell} Anforderungen $\leftrightarrow$ Abnahmetest = \textbf{Validierung} (das richtige Produkt?). Spezifikation $\leftrightarrow$ Systemtest, Systementwurf $\leftrightarrow$ Integrationstest, Modulentwurf $\leftrightarrow$ Modultest = \textbf{Verifizierung} (richtig gebaut?).
+\thema{4\,+\,1 Sichten} Logical (System als Blackbox, Umgebung), Development (Bausteine, statisch), Process (Ablauf, dynamisch), Physical (Software auf Hardware), dazu Szenarien.
+\thema{Wartung} Corrective (Fehler), adaptive (neue Umgebung), perfective (neue Funktion), preventive (vorbeugen).
+\begin{formel}
+\textbf{Kosten} total $C_T=\mathit{NRE}+\mathit{RP}\cdot V$\hfill pro Stück $U_C=\mathit{NRE}/V+\mathit{RP}$\\
+$V$ Stückzahl, $\mathit{NRE}$ einmalig\hfill gleich teuer bei $V=\dfrac{\mathit{NRE}_2-\mathit{NRE}_1}{\mathit{RP}_1-\mathit{RP}_2}$\\
+\textbf{Verspätung} $D$, Verkaufsdauer $2W$\hfill Umsatzverlust $\dfrac{D\,(3W-D)}{2W^2}$\\
+\textbf{Wärme} $P = V_\mathrm{DD}\,(I_\mathrm{DD}+\sum\abs{I_\mathrm{IO}})$\hfill $T_J = T_A + \theta_\mathrm{JA}P$\\
+$\theta_\mathrm{JA} = \theta_\mathrm{JC}+\theta_\mathrm{CA}$, mit Kühlkörper $\theta_\mathrm{JC}+\theta_\mathrm{CS}+\theta_\mathrm{SA}$ in °C/W
+\end{formel}
+
+\subsection{Mikrocontroller wählen}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}*{5}{>{\raggedright\arraybackslash}X}@{}]
+Cortex- & \textbf{M0+} & \textbf{M3} & \textbf{M4} & \textbf{M7} & \textbf{M33}\\\midrule
+DSP & -- & -- & ja & ja & opt.\\
+FPU & -- & -- & opt. & opt. & opt.\\
+DMIPS/MHz & 0.99 & 1.24 & 1.26 & 2.31 & 1.54\\
+Stärke & sparsam & vielseitig & Regelung & Leistung & Security\\
+\end{tabelle}
+\textbf{SOL}: STM32L073RZ, M0+, 32\,MHz, 192\,KB Flash, 20\,KB RAM, keine FPU. \textbf{LUNA}: STM32G474RE, M4 mit FPU, 170\,MHz, 512\,KB Flash, 128\,KB RAM.
+\begin{rezept}{Vorgehen:} RAM $\ge$ grösster Puffer + Reserve, Flash $\ge$ Programm + Daten, Gleitkomma/DSP nötig?, Schnittstellen und Pins vorhanden?, Energie. Von den übrigen den kleinsten und billigsten nehmen.\end{rezept}
+
+\subsection{Programmablauf}\label{sec:ablauf}
+\textbf{Super-Loop}: Peripherie initialisieren, Interrupts freigeben, dann \cd{while(1)} \eng{background}. ISR \eng{foreground}: kurz, nur Flag setzen oder Daten puffern, kein \cd{HAL_Delay} oder \cd{printf}. Gemeinsame Variablen \cd{volatile}, zusammengehörige Werte mit gesperrtem Interrupt lesen (\cd{__disable_irq()}), sonst \eng{race condition}.
+\thema{Blockierend} Die Funktion wartet auf ein Ereignis, das sie nicht selbst steuert. Mit Delay oder Timeout ist die Zeit begrenzt \eng{bounded}, es blockiert trotzdem. \cd{HAL_MAX_DELAY}: unbegrenzt.
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}XXX@{}]
+ & \textbf{Polling} & \textbf{Interrupt} & \textbf{DMA}\\\midrule
+CPU & wartet aktiv & 1 ISR pro Ereignis & nur Start und Ende\\
+Energie & schlecht & schläft dazwischen & schläft am längsten\\
+gut für & kurze Wartezeit & seltene Ereignisse & viele Daten\\
+HAL & mit Timeout & \cd{_IT}, Callback & \cd{_DMA}, Callback\\
+\end{tabelle}
+\textbf{Zeitgesteuert}: fester Plan, vorhersagbar, starr. \textbf{Ereignisgesteuert}: Queue und Dispatcher, flexibel, Zeiten schwer zu garantieren.
+\code{taster}{taster}
+
+\subsection{Zustandsautomat (FSM)}\label{sec:fsm}
+\grafik{fsm}
+\textbf{UML}: Pfeil ohne Text = sobald der Zustand fertig ist (bei parallelen Regionen alle). Raute = Verzweigung mit \cd{[Bedingung]} und \cd{[else]}. Reihenfolge: exit $\to$ Aktion am Pfeil $\to$ entry.
+\thema{Moore} $y=F(s)$, Ausgang im Zustand. \textbf{Mealy} $y=F(x,s)$, Ausgang am Pfeil: weniger Zustände, reagiert sofort. Beide: $s_{n+1}=G(x,s_n)$.
+\begin{tabelle}
+\textbf{switch} & einfach bis ca.\ 5 Zustände, schnell. Schlecht wartbar, für jede Erweiterung bestehenden Code ändern (Open-Closed verletzt)\\
+\textbf{Tabelle} & \cd{s = next[s][e]}: O(1), leicht erweiterbar. Viele leere Einträge, schwer zu debuggen, Guards separat\\
+\textbf{State Pattern} & Funktionszeiger pro Zustand: gekapselt, skaliert. Overhead\\
+\end{tabelle}
+\code{fsm}{switch}
+Derselbe Automat als Tabelle, Zeile = Zustand, Spalte = Ereignis:
+\code{fsm}{tabelle}

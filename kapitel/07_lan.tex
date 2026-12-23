@@ -1,0 +1,61 @@
+% Kapitel 7: Ethernet, IP, TCP, UDP, WiFi, TLS, IoT, AT-Befehle, MQTT
+\section{Ethernet, WiFi und MQTT}\label{kap:lan}
+
+\subsection{Ethernet, IP, TCP und UDP}
+\rahmen{10.5/Präambel/7 + 1,11/*Ziel-MAC/6 B,11.5/Quell-MAC/6,5.5/Typ/2,13.5/Daten/46--1500,6/FCS/4,8/Pause/12}
+Rahmen 64 bis 1518\,Byte (ohne Präambel). Anteil Nutzdaten ${N/(N+38)}$ mit $N\ge46$. FCS = CRC-32, falsche Rahmen werden verworfen, nicht quittiert.
+\textbf{Leitung} bis 100\,m, mit Übertrager: 10BASE-T 2 Paare, Manchester: Flanke in der Bitmitte, enthält den Takt, 0 steigend und 1 fallend oder umgekehrt (IEEE 802.3). \mbox{100BASE-TX} 2 Paare, MLT-3 (3 Pegel). 1000BASE-T 4 Paare in beide Richtungen, PAM-5 (5 Pegel).
+\begin{tabelle}
+\textbf{IPv4} & 20\,B: Version, Länge | ID, Fragment | \textbf{TTL}, Protokoll (6 TCP, 17 UDP), Prüfsumme | \textbf{Quell-IP} | \textbf{Ziel-IP}\\
+\textbf{TCP} & 20\,B: Quellport, Zielport | \textbf{SEQ} | \textbf{ACK} | Flags (SYN, ACK, FIN), \textbf{Window} | Prüfsumme, Urgent\\
+\textbf{UDP} & 8\,B: Quellport, Zielport | Länge, Prüfsumme\\
+\end{tabelle}
+\rahmen{11/Ethernet/14 B,9/IP/20 B,9/TCP/20 B,22/*HTTP oder MQTT/Daten,8/FCS/4 B}
+Segment = TCP + Daten, Packet = IP + Segment. Bsp.: 4\,Byte Messwert mit MQTT und Topic mit 10 Zeichen: $18+40+38=96$\,Byte auf der Leitung, nur 4\,\% Nutzdaten. 10 Werte zusammen: 132\,Byte, 30\,\%.\par
+\textbf{TCP}: Verbindung, Reihenfolge, Wiederholung, Flusskontrolle mit Fenster, 1:1. \textbf{UDP}: nichts davon, dafür schnell und klein, auch Broadcast. ACK $n$ = nächstes erwartetes Byte. Aufbau: SYN ($x$) $\to$ SYN + ACK ($y$, $x+1$) $\to$ ACK ($y+1$).\par
+\textbf{MAC-Adresse} (48\,Bit) gilt bis zum nächsten Router, \textbf{IP-Adresse} (32 oder 128\,Bit) bis zum Ziel. Netz $/n$: $2^{32-n}-2$ Geräte. ARP: IP $\to$ MAC. DNS: Name $\to$ IP. NAT: private Adressen hinter einer öffentlichen.
+\begin{formel}
+\textbf{Bandwidth} möglich, \textbf{Throughput} tatsächlich\hfill \textbf{Latency} Laufzeit\\
+\textbf{Dauer} $t=\dfrac{\text{Nutzdaten}+\text{Overhead}}{\text{Throughput}}$\\
+\textbf{Funk} Leistung $P\sim1/d^2$\hfill doppelte Distanz: noch $\frac14$ ($-6$\,dB)
+\end{formel}
+
+\subsection{WiFi, TLS und IoT}
+\textbf{WiFi} (802.11): 2.4 und 5\,GHz, CSMA/CA mit ACK pro Rahmen, weil der Sender eine Kollision nicht hört. Access Point = Brücke auf Schicht 2. Funk ist nichts für kritische Anwendungen ohne fail-safe.
+\begin{tabelle}
+\textbf{Modulation} & ASK Ampl., PSK Phase, QAM beides, FSK Frequenz\\
+\textbf{Multiplex} & SDMA Raum, TDMA Zeit, FDMA Freq., CDMA Code\\
+\textbf{TLS} & Vertraulichkeit (Verschlüsselung) und Authentifizierung (Zertifikat), \textbf{keine} Autorisierung und keine Zustellgarantie. HTTPS = HTTP über TLS\\
+\textbf{HTTP} & \cd{GET /a HTTP/1.1}, \cd{Host: ...}, Leerzeile $\to$ \mbox{\cd{200 OK}}\\
+\textbf{Edge} & Daten vor Ort rechnen, \textbf{BLERP}: Bandwidth, Latency, Economics, Reliability, Privacy. Cloud -- Fog -- Edge\\
+\textbf{Ports} & HTTP 80, HTTPS 443, MQTT 1883, mit TLS 8883\\
+\end{tabelle}
+
+\subsection{AT-Befehle}
+\cd{AT+X?} lesen, \cd{AT+X=} setzen, \cd{AT+X} ausführen, \cd{AT+X=?} testen. \mbox{Ende} \crlf, Antwort \crlf\cd{OK}\crlf. URC = unverlangte Meldung, z.\,B. \cd{+IPD,id,len:data}.
+\begin{rezept}{TCP oder UDP:} \cd{CWMODE=1} (Station) $\to$ \cd{CWJAP="ssid","pw"} $\to$ \cd{CIPMUX=1} $\to$ \cd{CIPSTART=0,"TCP","ip",port} $\to$ \cd{CIPSEND=0,len} $\to$ auf \cd{>} warten $\to$ Daten roh, \cd{len} zählt CR LF mit.\end{rezept}
+\cd{ATC_SendReceive}: Nummer des gefundenen Texts (1 = OK, 2 = ERROR), 0 = Timeout, negativ = Sendefehler. Maskieren im C-String: \cdb{\bs\textquotedbl}, in einem AT-Parameter \cdb{\bs\bs\bs\textquotedbl} und \cdb{\bs\bs,}.
+\code{at}{at}
+
+\subsection{MQTT}
+Publish/Subscribe über einen \textbf{Broker}, auf TCP. Publisher und Subscriber kennen sich nicht (entkoppelt in Raum, Zeit, Ablauf).
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}XX@{}]
+ & \textbf{MQTT} & \textbf{HTTP}\\\midrule
+Muster & Publish/Subscribe, 1:n & Request/Response, 1:1\\
+Ablauf & asynchron, Ereignis & synchron, Client fragt\\
+Kopf & ab 2\,Byte, binär & Text, viel grösser\\
+Offline & Broker speichert & Anwendung selber\\
+\end{tabelle}
+\rahmen{12/*Typ {\textbar} Flags/4 + 4 Bit,15/Restlänge/1--4 B,18/Variable Header/je nach Typ,16/Payload/je nach Typ}
+\textbf{Byte 1}: CONNECT \cd{10}, CONNACK \cd{20}, PUBLISH \cd{3x}, PUBACK \cd{40}, PUBREC \cd{50}, PUBREL \cd{62}, PUBCOMP \cd{70}, SUBSCRIBE \cd{82}, SUBACK \cd{90}, UNSUBSCRIBE \cd{A2}, UNSUBACK \cd{B0}, PINGREQ \cd{C0}, PINGRESP \cd{D0}, DISCONNECT \cd{E0}. PUBLISH-Flags: Bit 3 DUP, 2--1 QoS, 0 RETAIN. \textbf{Restlänge}: 7\,Bit pro Byte, tiefste zuerst, Bit 7 = es folgt noch eines (321 = \cd{C1 02}). Vor jedem Text steht die Länge in 2\,Byte.\par
+\textbf{CONNECT}: \cd{00 04} \cd{MQTT}, Level \cd{04}, Flags (Bit 7 User, 6 Passwort, 5 Will Retain, 4--3 Will QoS, 2 Will, 1 Clean Session), Keep Alive 2\,Byte, Client-ID.
+\begin{beispiel}{Zerlegt:} \cd{33 09 00 03 61 2F 62 00 0A 32 35}: PUBLISH, QoS 1, Retain, 9\,Byte, Topic (3) \cd{a/b}, Packet ID 10 (nur bei QoS 1 und 2), Wert \cd{25}.\end{beispiel}
+\grafik{qos}
+QoS gilt pro Teilstrecke (Publisher--Broker, Broker--Subscriber), beim Abonnenten $\min(\mathrm{QoS}_\mathrm{Pub},\mathrm{QoS}_\mathrm{Sub})$. QoS 0 braucht am wenigsten Energie, QoS 1 kann Duplikate liefern.
+\begin{tabelle}
+\textbf{Topic} & \cd{haus/bad/temp}, \cd{+} genau eine Ebene, \cdb{\#} alle weiteren (nur am Ende), beide nur beim Abonnieren\\
+\textbf{Retain} & Broker merkt sich den letzten Wert, neue Abonnenten erhalten ihn sofort\\
+\textbf{Last Will} & im CONNECT hinterlegt, Broker sendet ihn bei unsauberem Abbruch\\
+\textbf{Keep Alive} & kommt 1.5$\times$ so lange nichts, trennt der Broker (PINGREQ hält wach)\\
+\textbf{Session} & persistent: Broker merkt sich Abos und Nachrichten mit QoS $>0$, braucht feste Client-ID. Clean: nichts\\
+\end{tabelle}

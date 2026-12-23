@@ -1,0 +1,10 @@
+% USB: NRZI mit Bit-Stuffing. 0 = Pegelwechsel, 1 = kein Wechsel, nach sechs 1 kommt eine 0 dazu
+\begin{tikzpicture}[bild,x=3.45mm]
+  \foreach \i in {0,...,15} \draw[hilfe] (\i,-0.6) -- (\i,5.4);
+  \foreach \b [count=\i from 0] in {0,1,0,1,1,1,1,1,1} \node[inner sep=0pt] at (\i+0.5,4.2) {\b};
+  \node[inner sep=0pt,text=orange!85!black] at (9.5,4.2) {\textbf{0}};
+  \foreach \b [count=\i from 10] in {1,0,0,1,0} \node[inner sep=0pt] at (\i+0.5,4.2) {\b};
+  \def\p{1}\draw[sig] (-0.6,2) -- (0,2) -- (0,0) -- (2,0) -- (2,2) -- (9,2) -- (9,0) -- (11,0) -- (11,2) -- (12,2) -- (12,0) -- (14,0) -- (14,2) -- (15,2);
+  \node[left,inner sep=0.6mm] at (-0.5,4.2) {Daten}; \node[left,inner sep=0.6mm] at (-0.5,1) {D+};
+  \node[wort,text=orange!85!black] at (9.5,-1.8) {Stopfbit};
+\end{tikzpicture}

@@ -1,0 +1,9 @@
+% MQTT-QoS: Pakete zwischen Sender und Empfänger
+\begin{tikzpicture}[bild]
+  \foreach \x/\t in {0/{\textbf{QoS 0} höchstens 1$\times$},23/{\textbf{QoS 1} mindestens 1$\times$},46/{\textbf{QoS 2} genau 1$\times$}} {
+    \node[inner sep=0pt] at (\x+8,3) {\t}; \draw[black!45] (\x,1) -- (\x,-13.5) (\x+16,1) -- (\x+16,-13.5);}
+  \draw[pfeil,blau] (0,-0.5) -- node[wort,inner xsep=0.7mm] {PUBLISH} (16,-2);
+  \draw[pfeil,blau] (23,-0.5) -- node[wort,inner xsep=0.7mm] {PUBLISH} (39,-2); \draw[pfeil,orange] (39,-4.2) -- node[wort,inner xsep=0.7mm] {PUBACK} (23,-5.7);
+  \draw[pfeil,blau] (46,-0.5) -- node[wort,inner xsep=0.7mm] {PUBLISH} (62,-2); \draw[pfeil,orange] (62,-4.2) -- node[wort,inner xsep=0.7mm] {PUBREC} (46,-5.7);
+  \draw[pfeil,blau] (46,-7.7) -- node[wort,inner xsep=0.7mm] {PUBREL} (62,-9.2); \draw[pfeil,orange] (62,-11.3) -- node[wort,inner xsep=0.7mm] {PUBCOMP} (46,-12.8);
+\end{tikzpicture}

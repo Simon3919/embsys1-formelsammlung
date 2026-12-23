@@ -1,0 +1,61 @@
+% Titelbild «Messen, rechnen, bewegen, funken»: Mikrocontroller auf einer Leiterplatte mit
+% Temperatursensor (links, blau), Motor mit Zahnrad (rechts, orange) und Antenne (hinten).
+% Koordinaten: u nach rechts, v in die Tiefe, z nach oben. Thermometer, Motor und Funkwellen
+% stehen aufrecht und sind darum in cm gezeichnet; die Tiefe zeigt dort nach (0.33,0.215).
+\begin{tikzpicture}[x={(0.62cm,-0.035cm)},y={(0.33cm,0.215cm)},z={(0cm,0.5cm)},line join=round,line cap=round]
+  \colorlet{tkante}{black!55}\colorlet{tpad}{black!28}
+  \def\B{15}\def\T{8}\def\D{0.42}
+  \def\eck#1#2#3#4#5{(#1,#2,#5) -- (#3,#2,#5) -- (#3,#4,#5) -- (#1,#4,#5) -- cycle}
+  % ---- Leiterplatte
+  \filldraw[draw=tkante,line width=0.4pt,fill=black!20] (0,0,0) -- (\B,0,0) -- (\B,0,-\D) -- (0,0,-\D) -- cycle;
+  \filldraw[draw=tkante,line width=0.4pt,fill=black!32] (\B,0,0) -- (\B,\T,0) -- (\B,\T,-\D) -- (\B,0,-\D) -- cycle;
+  \filldraw[draw=tkante,line width=0.45pt,fill=black!3] \eck{0}{0}{\B}{\T}{0};
+  \foreach \u/\v in {0.7/0.8,0.7/7.2,14.3/0.8,14.3/7.2} {%
+    \filldraw[draw=tkante,line width=0.3pt,fill=white] plot[domain=0:360,samples=40,smooth cycle] ({\u+0.34*cos(\x)},{\v+0.42*sin(\x)},0);}
+  % ---- Leiterbahnen
+  \tikzset{bahn/.style={line width=0.85pt}}
+  \foreach \i in {0,1,2} {\draw[bahn,blau] (2.2,{3.1+0.5*\i},0) -- (3.5,{3.1+0.5*\i},0) -- (4.1,{2.4+0.9*\i},0) -- (4.8,{2.4+0.9*\i},0);}
+  \foreach \i in {0,1,2} {\draw[bahn,orange] (9,{2.0+0.9*\i},0) -- (9.7,{2.0+0.9*\i},0) -- (10.2,{2.7+0.5*\i},0) -- (12.4,{2.7+0.5*\i},0);}
+  \draw[bahn,black!62] (5.7,5.0,0) -- (5.7,7.45,0) \foreach \i in {0,...,3} { -- ({6.1+0.8*\i},7.45,0) -- ({6.1+0.8*\i},6.3,0) -- ({6.5+0.8*\i},6.3,0) -- ({6.5+0.8*\i},7.45,0)} -- (9.3,7.45,0);
+  % ---- Funkwellen
+  \foreach \r/\o in {0.5/100,0.95/80,1.4/58} \draw[blau!\o,line width=1pt] ($(7.5,7.45,0.45)+(42:\r cm)$) arc[start angle=42,end angle=138,radius=\r cm];
+  \fill[blau] (7.5,7.45,0.45) circle[radius=0.07cm];
+  % ---- Mikrocontroller
+  \def\ua{5}\def\va{1.4}\def\ub{8.8}\def\vb{5.2}\def\h{0.72}
+  \foreach \i in {0,...,7} {\pgfmathsetmacro{\p}{0.39+0.431*\i}
+    \fill[tpad] \eck{\ua+\p-0.12}{\va-0.42}{\ua+\p+0.12}{\va}{0} \eck{\ua+\p-0.12}{\vb}{\ua+\p+0.12}{\vb+0.42}{0};
+    \fill[tpad] \eck{\ua-0.42}{\va+\p-0.12}{\ua}{\va+\p+0.12}{0} \eck{\ub}{\va+\p-0.12}{\ub+0.42}{\va+\p+0.12}{0};}
+  \fill[black!70] (\ua,\va,0) -- (\ub,\va,0) -- (\ub,\va,\h) -- (\ua,\va,\h) -- cycle;
+  \fill[black!82] (\ub,\va,0) -- (\ub,\vb,0) -- (\ub,\vb,\h) -- (\ub,\va,\h) -- cycle;
+  \fill[black!58] \eck{\ua}{\va}{\ub}{\vb}{\h};
+  \draw[black!88,line width=0.3pt] (\ua,\va,\h) -- (\ub,\va,\h) -- (\ub,\vb,\h) (\ub,\va,0) -- (\ub,\va,\h);
+  \fill[white!75!black] plot[domain=0:360,samples=30,smooth cycle] ({\ua+0.5+0.16*cos(\x)},{\va+0.5+0.2*sin(\x)},\h);
+  \node[cm={1,-0.0565,0.532,0.62,(0,0)},inner sep=0pt,text=white,font=\sffamily\bfseries\fontsize{17}{17}\selectfont] at (6.92,3.3,\h) {MCU};
+  % ---- Thermometer
+  \fill[black!14] plot[domain=0:360,samples=40,smooth cycle] ({1.95+0.62*cos(\x)},{3.6+0.75*sin(\x)},0);
+  \begin{scope}[shift={($(1.75,3.5,0)+(0,0.27cm)$)},x={(1cm,0cm)},y={(0cm,1cm)}]
+    \filldraw[fill=white,draw=blau!75!black,line width=0.55pt] (125:0.3) -- (-0.172,1.62) arc[start angle=180,end angle=0,radius=0.172] -- (55:0.3) arc[start angle=55,end angle=-235,radius=0.3] -- cycle;
+    \fill[blau] (0,0) circle[radius=0.215];
+    \draw[blau,line width=0.15cm] (0,0) -- (0,1.1);
+    \fill[white,opacity=0.55] (-0.08,0.07) circle[radius=0.05];
+    \foreach \y in {0.8,1.05,1.3,1.55} \draw[blau!75!black,line width=0.45pt] (0.25,\y) -- (0.37,\y);
+  \end{scope}
+  % ---- Motor: Schatten, Halter, Gehäuse, Welle, Zahnrad
+  \begin{scope}[shift={($(12.55,2.4,0)+(0,0.80cm)$)},x={(1cm,0cm)},y={(0cm,1cm)}]
+    \def\R{0.55}\coordinate (a) at (0.22,0.143);\coordinate (b) at (1.0,0.65);
+    \fill[black!14] ($(a)+(-0.55,-0.86)$) -- ($(a)+(0.62,-0.86)$) -- ($(b)+(0.72,-0.86)$) -- ($(b)+(-0.45,-0.86)$) -- cycle;
+    \filldraw[fill=black!30,draw=tkante,line width=0.3pt] ($(a)+(-0.36,-0.80)$) -- ($(a)+(0.36,-0.80)$) -- ($(a)+(0.36,-0.3)$) -- ($(a)+(-0.36,-0.3)$) -- cycle;
+    \filldraw[fill=black!45,draw=tkante,line width=0.3pt] ($(a)+(0.36,-0.80)$) -- ($(b)+(0.36,-0.80)$) -- ($(b)+(0.36,-0.3)$) -- ($(a)+(0.36,-0.3)$) -- cycle;
+    \shadedraw[draw=tkante,line width=0.35pt,shading=axis,top color=black!10,middle color=black!24,bottom color=black!52,shading angle=33]
+      ($(a)+(123:\R)$) -- ($(b)+(123:\R)$) arc[start angle=123,end angle=-57,radius=\R] -- ($(a)+(-57:\R)$) arc[start angle=-57,end angle=123,radius=\R] -- cycle;
+    \filldraw[fill=black!12,draw=tkante,line width=0.35pt] (a) circle[radius=\R];
+    \draw[black!55,line width=0.13cm,line cap=butt] (a) -- (-0.08,-0.052);
+    \def\rad{\foreach \i in {0,...,9} {\ifnum\i=0 (\i*36-9:0.46)\else -- (\i*36-9:0.46)\fi -- (\i*36-6:0.62) -- (\i*36+6:0.62) -- (\i*36+9:0.46) -- (\i*36+18:0.46)} -- cycle}
+    \begin{scope}[shift={(-0.17,-0.11)}]
+      \foreach \k in {9,...,1} \fill[orange!72!black,shift={(0.0145*\k,0.0095*\k)}] \rad;
+      \filldraw[fill=orange!42,draw=orange!80!black,line width=0.45pt] \rad;
+      \filldraw[fill=white,draw=orange!80!black,line width=0.45pt] (0,0) circle[radius=0.17];
+      \fill[black!55] (0,0) circle[radius=0.08];
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}

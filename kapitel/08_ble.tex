@@ -1,0 +1,99 @@
+% Kapitel 8: Bluetooth Low Energy: Funk, Advertising, Verbindung, GATT, Sicherheit
+\section{Bluetooth Low Energy}\label{kap:ble}
+
+\subsection{Funk und Aufbau}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}XX@{}]
+ & \textbf{BLE} & \textbf{Classic (BR/EDR)}\\\midrule
+Kanäle & 40 zu 2\,MHz & 79 zu 1\,MHz\\
+Bitrate & 125\,k, 500\,k, 1\,M, 2\,Mbit/s & 1, 2, 3\,Mbit/s\\
+Topologie & 1:1, Broadcast, Mesh & nur 1:1\\
+Einsatz & wenig Daten, Batterie & Audio, Datenstrom\\
+\end{tabelle}
+Nicht kompatibel, Dual-Mode-Geräte haben beide Stacks. \textbf{Advertising} auf 37, 38, 39 (2402, 2426, 2480\,MHz, neben den WiFi-Kanälen 1, 6, 11), \textbf{Daten} auf 0--36. Kanalwechsel bei jedem Connection Event: $f_{n+1}=(f_n+\mathit{hop})\bmod37$. PHY 2M ist schneller und sparsamer, Coded (125, 500\,kbit/s) hat mehr Reichweite.
+\begin{tabelle}
+\textbf{Host} & \textbf{GAP} Rollen, Suchen, Verbinden | \textbf{GATT} Datenmodell | \textbf{SMP} Pairing, Schlüssel | \textbf{ATT} Attribute lesen, schreiben, melden | \textbf{L2CAP} Multiplex, Fragmente\\
+\textbf{HCI} & Grenze, z.\,B. UART oder USB\\
+\textbf{Controller} & \textbf{Link Layer} Timing, Kanalwechsel, CRC, Quittung | \textbf{PHY} GFSK\\
+\end{tabelle}
+
+\subsection{Advertising und Scanning}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+\textbf{GAP-Rolle} & & verbunden\\\midrule
+Broadcaster & sendet nur, ohne Verbindung (Beacon) & --\\
+Observer & hört nur & --\\
+Peripheral & macht sich bekannt, nimmt Verbindung an & Slave\\
+Central & sucht, baut Verbindung auf & Master\\
+\end{tabelle}
+Mehrere Rollen gleichzeitig möglich. Client und Server (GATT) sind davon unabhängig.\par
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Paket} & verbindbar & scanbar & \\\midrule
+ADV\_IND & ja & ja & für alle\\
+ADV\_DIRECT\_IND & ja & -- & nur für ein Gerät\\
+ADV\_SCAN\_IND & -- & ja & Daten auf Anfrage\\
+ADV\_NONCONN\_IND & -- & -- & Beacon\\
+\end{tabelle}
+\textbf{Active Scanning}: SCAN\_REQ $\to$ SCAN\_RSP mit weiteren 31\,Byte. Passive: nur hören.
+\grafik{bleadv}
+\begin{formel}
+Duty Cycle $D=\dfrac{\text{Fenster}}{\text{Scan-Intervall}}$\hfill mittlere Suchzeit $\bar t\approx\dfrac{T_\mathrm{adv}}{D}$\\
+Sicher im ersten Fenster gefunden, wenn Fenster $\ge T_\mathrm{adv}+10$\,ms
+\end{formel}
+Werte im Register $\times$ 0.625\,ms, $T_\mathrm{adv}$ = 20\,ms bis 10.24\,s. \textbf{Gleiche oder vielfache Intervalle} sind schlecht: Das Paket liegt immer an derselben Stelle, oft neben dem Fenster. Abhilfe beim Scanner: Fenster = Intervall oder anderes Intervall.
+\thema{Advertising Data} höchstens 31\,Byte, Folge von Strukturen. \textbf{Length = 1 + Anzahl Daten}. UUID und Company ID Low-Byte zuerst.
+\rahmen{11/*Length/1 B,9/Type/1 B,15/Data/Length $-$ 1,11/*Length/1 B,9/Type/1 B,12/Data/usw.}
+\begin{tabelle}
+\cd{01} & Flags: Bit 0 Limited, 1 General Discoverable, 2 kein BR/EDR\\
+\cd{02}, \cd{03} & 16-Bit-UUIDs der Services: Auswahl, alle (128\,Bit: \cd{06}, \cd{07})\\
+\cd{08}, \cd{09} & Name: gekürzt, ganz\\
+\cd{0A}, \cd{FF} & Sendeleistung in dBm, Herstellerdaten (zuerst Company ID)\\
+\end{tabelle}
+\begin{beispiel}{Aufbau:} \cd{02 01 06} | \cd{05 09 53 4F 4C 37} | \cd{03 03 0F 18}: General und kein BR/EDR, Name «SOL7», Battery Service \cd{0x180F}, 13\,Byte.\end{beispiel}
+\code{ble}{adfind}
+
+\subsection{Verbindung}
+\begin{formel}
+\textbf{Connection Interval} $\mathit{CI}$\hfill 7.5\,ms\,…\,4\,s, Schritt 1.25\,ms\\
+\textbf{Slave Latency} $l$: darf $l$ Events auslassen\hfill $T_\mathrm{eff}=\mathit{CI}\,(1+l)$\\
+\textbf{Supervision Timeout} $\mathit{TO}>2\,(1+l)\,\mathit{CI}$\hfill 0.1\,…\,32\,s
+\end{formel}
+Der Master beginnt jedes Event und bestimmt die Parameter, der Slave darf bitten. Kurzes $\mathit{CI}$ = Durchsatz, grosses $\mathit{CI}\,(1+l)$ = Batterie. Nutzdaten pro Paket 20\,Byte (MTU 23 $-$ 3), mit DLE und grosser MTU bis 244\,Byte. Durchsatz $R=n\cdot L\cdot8/\mathit{CI}$: $n=4$ Pakete zu $L=20$\,Byte alle 30\,ms = 21.3\,kbit/s. Der Link Layer quittiert und wiederholt immer.
+
+\subsection{ATT und GATT}
+\textbf{Server} hat die Daten (Sensor), \textbf{Client} greift zu (Smartphone).
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Meldung} & von & Antwort auf ATT-Ebene\\\midrule
+Request (Read, Write) & Client & Response\\
+Command (Write) & Client & keine\\
+\textbf{Notification} & Server & keine, schnell\\
+\textbf{Indication} & Server & Confirmation, sicher\\
+\end{tabelle}
+\textbf{Attribut} = Handle 2\,B, Type (UUID), Value, Permissions. \textbf{Profile $>$ Service $>$ Characteristic $>$ Descriptor}. Beispiel Battery Service:
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Handle} & \textbf{Type} & \textbf{Value} (Low-Byte zuerst)\\\midrule
+\cd{0010} & \cd{2800} Primary Service & \cd{0F 18}\\
+\cd{0011} & \cd{2803} Characteristic & \cd{12} Prop., \cd{12 00} Handle, \cd{19 2A}\\
+\cd{0012} & \cd{2A19} Battery Level & Wert, z.\,B. 87\,\%\\
+\cd{0013} & \cd{2902} CCCD & \cd{01 00} Notify, \cd{02 00} Indicate ein\\
+\end{tabelle}
+{\raggedright\textbf{Properties} (Summe): \cd{02}~Read, \cd{04}~Write ohne Antwort, \cd{08}~Write, \cd{10}~Notify, \cd{20}~Indicate.\par}
+Der \textbf{Client} schreibt das CCCD, sonst meldet der Server nichts. Jede Characteristic braucht mindestens 2 Attribute (Deklaration, Wert).\par
+{\raggedright\textbf{UUID} mit 16\,Bit nur für SIG-Dienste, steht für\\ \cd{0000xxxx-0000-1000-8000-00805F9B34FB}. Eigene: 128\,Bit.\par}
+
+\subsection{Sicherheit}
+\textbf{Pairing}: Schlüssel erzeugen. \textbf{Bonding}: dazu speichern, später ohne neues Pairing.
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+\textbf{Methode} & wann, wie & MITM-Schutz\\\midrule
+\textbf{Just Works} & eines ohne Ein-/Ausgabe oder keines mit Tastatur & \textbf{nein}\\
+\textbf{Passkey} & eines mit Tastatur: eines zeigt 6 Ziffern, das andere tippt & ja\\
+\textbf{Numeric Comp.} & beide mit Anzeige und Ja/Nein (Secure Connections) & ja\\
+\textbf{Out of Band} & über anderen Kanal, z.\,B. NFC & ja\\
+\end{tabelle}
+\textbf{Level}: 1 offen, 2 verschlüsselt (Just Works), 3 dazu authentisiert, 4 mit Secure Connections. \textbf{Schlüssel}: LTK Verschlüsselung, IRK Adresse auflösen, CSRK Signatur. \textbf{Adresse} 48\,Bit: public (IEEE) oder random, oberste Bits 11 static, 01 resolvable (wechselt, mit IRK auflösbar), 00 non-resolvable.
+
+\subsection{AT-Befehle für BLE}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{}]
+\textbf{Peripheral} & \cd{BLEINIT=2} $\to$ \cd{BLEGATTSSRVCRE}, \cd{BLEGATTSSRVSTART} $\to$ \cd{BLEADVPARAM}, \cd{BLEADVDATA} $\to$ \cd{BLEADVSTART}\\
+\textbf{Central} & \cd{BLEINIT=1} $\to$ \cd{BLESCANPARAM}, \cd{BLESCAN} $\to$ \cd{BLECONN} $\to$ \cd{BLEENC} $\to$ \cd{BLEGATTCPRIMSRV}, \cd{BLEGATTCCHAR}\\
+\textbf{Server} & \cd{BLEGATTSSETATTR} Wert setzen, \cd{BLEGATTSNTFY}, \cd{BLEGATTSIND} melden\\
+\textbf{Client} & \cd{BLEGATTCRD} lesen, \cd{BLEGATTCWR} schreiben, nach \cd{>} Daten\\
+\end{tabelle}

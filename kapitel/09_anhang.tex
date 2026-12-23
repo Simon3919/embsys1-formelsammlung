@@ -1,0 +1,24 @@
+% Kapitel 9: ASCII, Byte-Reihenfolge, Bitoperationen
+\section{Zahlen, Zeichen, Bits}\label{kap:zahlen}
+{\setlength{\tabcolsep}{0pt}\ttfamily\fontsize{6.7}{7.6}\selectfont
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l@{\hspace{2mm}}*{16}{>{\centering\arraybackslash}X}@{}}\toprule
+ & \textbf{0} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} & \textbf{9} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E} & \textbf{F}\\\midrule
+2 & \leavevmode\textcolor{grau}{SP} & ! & \textquotedbl & \# & \$ & \% & \& & \textquotesingle & ( & ) & * & + & , & - & . & /\\
+3 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & : & ; & < & = & > & ?\\
+4 & @ & A & B & C & D & E & F & G & H & I & J & K & L & M & N & O\\
+5 & P & Q & R & S & T & U & V & W & X & Y & Z & [ & \bs & ] & \textasciicircum & \_\\
+6 & \textasciigrave & a & b & c & d & e & f & g & h & i & j & k & l & m & n & o\\
+7 & p & q & r & s & t & u & v & w & x & y & z & \{ & | & \} & \textasciitilde & \hspace*{-1mm}\textcolor{grau}{DEL}\hspace*{-1mm}\\
+\bottomrule\end{tabularx}}\par
+Zeile = erste Hex-Ziffer: \cd{A} = \cd{0x41}. CR \cd{0D}, LF \cd{0A}. Ziffer $\to$ Zahl: \cd{c-'0'}.
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
+\textbf{Reihenfolge} & Bits & Bytes\\\midrule
+Modbus RTU, UART & LSB zuerst & High-Byte zuerst, nur CRC low\\
+USB, BLE & LSB zuerst & Low-Byte zuerst \eng{little endian}\\
+I2C, SPI, CAN & MSB zuerst & je nach Baustein\\
+IP, TCP, MQTT & & High-Byte zuerst \eng{big endian}\\
+\end{tabelle}
+Cortex-M: little endian, \cd{0x12345678} liegt als \cd{78 56 34 12} im Speicher.
+\thema{Zweierkomplement} $n$ Bit, MSB = 1: Wert = Zahl $-\,2^n$. \cd{0xFF85} = 65\,413 $-$ 65\,536 = $-123$. $2^{10}=1024$, $2^{12}=4096$, $2^{16}=65\,536$.
+\thema{Festkomma q15} Wert = \cd{int16_t}\,$/\,2^{15}$, Bereich $-1$ bis $1-2^{-15}$, Produkt \cd{(int32_t)a*b >> 15}. \textbf{FPU} (M4) rechnet nur \cd{float}: \cd{0.5f} und \cd{sqrtf} schreiben, sonst \cd{double} in Software. Division 14 Takte, Multiplikation 1.
+\thema{Bits} setzen \cd{x |= 1u<<n}, löschen \cd{x &= ~(1u<<n)}, wechseln \cd{x ^= 1u<<n}, prüfen \cd{x & (1u<<n)}, Feld mit $k$ Bits lesen \cd{(x>>n) & ((1u<<k)-1)}.

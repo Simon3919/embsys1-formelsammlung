@@ -1,0 +1,64 @@
+% Kapitel 4: Leistung, Low-Power Modes, RTC, Watchdog, Datenlogger, CRC
+\section{Low Power, Zeit und Daten}\label{kap:power}
+
+\subsection{Leistung und Energie}
+\begin{formel}
+$P=\underbrace{V_\mathrm{DD}\,I_\mathrm{leak}}_{\text{statisch}}+\underbrace{\alpha\,C_L\,V_\mathrm{DD}^2\,f}_{\text{Umladen}}+\underbrace{P_\mathrm{int}}_{\text{Querstrom}}$\hfill $I=I_0+k\,f$\\
+Aufgabe mit $N$ Takten: $E\sim\alpha\,C_L\,V_\mathrm{DD}^2\,N$, unabhängig von $f$\\
+\textbf{Mittelstrom} $I_\mathrm{avg}=\dfrac{\sum I_i\,t_i}{T}$\hfill \textbf{Laufzeit} $t=\dfrac{\eta\,C_\mathrm{bat}}{I_\mathrm{avg}}$ (mAh/mA = h)\\
+\textbf{Break-even}: Schlafen lohnt sich ab $T_\mathrm{BE}\approx\dfrac{E_\mathrm{sd}+E_\mathrm{wu}}{P_\mathrm{idle}-P_\mathrm{sleep}}$
+\end{formel}
+\begin{beispiel}{Laufzeit:} Alle 2\,s: 5\,ms mit 12\,mA, 3\,ms mit 8\,mA, sonst 7\,µA. $I_\mathrm{avg}=(60+24+14)\,\text{µAs}/2\,\text{s}=49$\,µA. Knopfzelle 235\,mAh, 80\,\%: 188/0.049 = 3837\,h = 160 Tage.\end{beispiel}
+$E_\mathrm{sd}$, $E_\mathrm{wu}$ Energie für Shutdown und Wake-up. $\alpha$ Schaltaktivität (senken mit Clock Gating), $C_L$ Lastkapazität. Tiefere Spannung $\to$ Gatter langsamer $\to$ $f_\mathrm{max}\sim V_\mathrm{DD}$ sinkt.
+\begin{tabelle}
+\textbf{$V$ fest} & schnell rechnen, dann so tief wie möglich schlafen: $I_0$ und Leckstrom fliessen weniger lang\\
+\textbf{$V$ wählbar} & \eng{DVFS} tiefste konstante Spannung, die genau zur Deadline fertig wird. Bei festen Stufen die zwei Nachbarn mischen: $f_1t_1+f_2t_2=N$, $t_1+t_2=T$, $E=N_1e_1+N_2e_2$ ($e$ Energie pro Takt)\\
+\textbf{Takt hoch} & Spannung, dann Wait States, dann Takt. Senken umgekehrt. G4: 1.28, 1.2, 1.0\,V für 170, 150, 26\,MHz\\
+\end{tabelle}
+
+\subsection{Low-Power Modes (STM32G4)}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}l@{}]
+ & ausgeschaltet & RAM & geweckt durch & danach\\\midrule
+\textbf{Sleep} & CPU-Takt & ja & jeden Interrupt & läuft weiter\\
+\textbf{LP Sleep} & dazu MR, $\le$\,2\,MHz & ja & jeden Interrupt & in LP Run\\
+\textbf{Stop 0} & Takte ohne LSI, LSE & ja & EXTI, RTC, I2C, UART & \textbf{HSI16}\\
+\textbf{Stop 1} & dazu MR & ja & wie Stop 0 & \textbf{HSI16}\\
+\textbf{Standby} & dazu RAM, LPR & nein & WKUP, RTC, NRST, IWDG & \textbf{Reset}\\
+\textbf{Shutdown} & dazu LSI & nein & WKUP, RTC, NRST & \textbf{Reset}\\
+\end{tabelle}
+MR Main, LPR Low-Power Regulator. Nach HSI16 den Takt neu setzen, nach Reset beginnt \cd{main()} von vorn. RTC und Backup-Register bleiben immer: Zustand dort sichern. Grössenordnung (STM32L4): Run 127\,µA/MHz, Sleep 37\,µA/MHz. Stop~0: 110\,µA, wach in 0.7\,µs. Stop~1: 7\,µA, 4\,µs. Standby: 0.1\,µA, 14\,µs. Shutdown: 0.03\,µA, 250\,µs.
+\begin{tabelle}
+\cd{__WFI()} & wartet auf Interrupt: NVIC, ISR läuft, dann weiter\\
+\cd{__WFE()} & wartet auf Event: keine ISR, schneller\\
+Sleep-on-Exit & schläft nach jeder ISR wieder ein, \cd{main()} ruht\\
+\end{tabelle}
+\code{stop}{stop}[2]
+\code{stop}{standby}[2]
+\textbf{Sparen}: Hardware statt Software (Timer $\to$ ADC $\to$ DMA), Interrupt statt Polling, unbenutzte Takte aus, freie Pins analog (offener Eingang = Querstrom). Beim Messen Debugger trennen.
+
+\subsection{RTC und Zeit}
+\begin{formel}
+\textbf{Kalender} $f=\dfrac{f_\mathrm{RTC}}{(A+1)(S+1)}$\hfill $\dfrac{32\,768\,\mathrm{Hz}}{128\cdot256}=1$\,Hz\\
+\textbf{Wake-up} $t=\dfrac{(W+1)\,\mathit{DIV}}{f_\mathrm{RTC}}$\hfill $\mathit{DIV}=16$, $W=2047$: 1\,s\\
+\textbf{Drift} $\Delta t=t\cdot\mathit{ppm}\cdot10^{-6}$\hfill 1\,ppm = 86.4\,ms/Tag = 31.5\,s/Jahr\\
+\textbf{Uhrenquarz} $\Delta f/f=-0.035\,(T-25)^2\pm20$\,ppm ($T$ in °C)
+\end{formel}
+LSE = Quarz 32.768\,kHz (genau), LSI = RC ca.\ 32\,kHz (Prozente daneben). Immer \cd{HAL_RTC_GetTime} \textbf{vor} \cd{HAL_RTC_GetDate}, erst GetDate gibt die Werte frei. BCD: 1 Nibble pro Ziffer, \cd{(b>>4)*10 + (b&15)}. Nachstellen über GPS, DCF77, NTP oder Gateway.
+
+\subsection{Watchdog}
+\begin{tabelle}[@{}l@{\hspace{1.4mm}}X@{\hspace{1.4mm}}X@{}]
+ & \textbf{IWDG} \eng{independent} & \textbf{WWDG} \eng{window}\\\midrule
+Takt & LSI, läuft auch in Stop & Haupttakt, steht in Stop\\
+erkennt & Hänger, Ausfall des Haupttakts & zu spät und zu früh\\
+Zeit & $(\mathit{RL}+1)\cdot4\cdot2^{\mathit{PR}}/f_\mathrm{LSI}$ & $4096\cdot2^{\mathit{TB}}\,(T_{5:0}+1)/f_\mathrm{PCLK}$\\
+\end{tabelle}
+\grafik{watchdog}
+Auffrischen an \textbf{einer} Stelle in der Hauptschleife, die immer durchlaufen wird, nie im Timer-Interrupt (läuft auch, wenn die Schleife hängt).
+
+\subsection{Datenlogger und CRC}
+\textbf{CSV} lesbar, einfach. \textbf{JSON} selbstbeschreibend, gross. \textbf{Binär} klein, aber Padding und Byte-Reihenfolge festlegen (\cd{uint32_t} + \cd{int16_t} = 8\,Byte). Speicher voll: Ringbuffer. Einheit, Sensor und Zeitzone als Metadaten.
+\par\begin{minipage}{0.7\linewidth}\raggedright
+\thema{CRC von Hand} Generator $G$ vom Grad $n$: den Daten $n$ Nullen anhängen, $G$ unter die vorderste 1 schreiben, XOR, wiederholen, bis $n$ Stellen bleiben. Gesendet wird Daten + CRC, der Empfänger dividiert alles: \textbf{Rest 0} = kein Fehler erkannt.\par
+Bündelfehler bis $n$ Bit werden immer erkannt, mit \textbf{Hamming-Distanz} HD jede Kombination bis $\mathrm{HD}-1$ Bitfehler.
+\end{minipage}\hfill
+\begin{minipage}{0.28\linewidth}\grafik{crcdiv}\end{minipage}

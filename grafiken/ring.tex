@@ -1,0 +1,6 @@
+% Ringbuffer mit 8 Plätzen: out zeigt auf den ältesten Wert, in auf den nächsten freien Platz
+\begin{tikzpicture}[bild]
+  \foreach \i in {0,...,7} {\ifnum\i>1 \ifnum\i<6 \fill[blau!22] (6*\i,0) rectangle ++(6,3.2);\fi\fi
+    \draw[line width=0.4pt,black!60] (6*\i,0) rectangle ++(6,3.2); \node[inner sep=0pt] at (6*\i+3,1.6) {\i};}
+  \draw[pfeil] (15,6.4) node[right=0.3mm,inner sep=0.4mm] {\cdk{out}: ältester} -- (15,3.4); \draw[pfeil] (39,6.4) node[right=0.3mm,inner sep=0.4mm] {\cdk{in}: nächster freier} -- (39,3.4);
+\end{tikzpicture}
