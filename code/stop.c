@@ -10,7 +10,9 @@ void logger(void) {
     if (wach) { wach = false;  messen(); }  // Flag vom RTC
     HAL_IWDG_Refresh(&hiwdg);       // Timeout > Schlafdauer
     HAL_SuspendTick();              // SysTick anhalten
-    HAL_PWREx_EnterSTOP1Mode(PWR_STOPENTRY_WFI);
+    __disable_irq();                // sonst Wecker verpasst
+    if (!wach) HAL_PWREx_EnterSTOP1Mode(PWR_STOPENTRY_WFI);
+    __enable_irq();                 // WFI weckt trotz Sperre
     SystemClock_Config();           // läuft sonst mit HSI16
     HAL_ResumeTick();
   }

@@ -100,6 +100,12 @@ int main(void) {
   for (int i = 0; i < 2000; i++) y += T*(pid(&r3, 50, y) - y)/0.5f;
   NAHE(y, 10, 0.01); int k = 0; while (fabsf(y - 5) > 0.25f && k < 2000) { y += T*(pid(&r3, 5, y) - y)/0.5f; k++; }
   PRUEFE(k < 200);
+  // Zuerst summieren: ohne Begrenzung gleiche Ausgänge wie die Geschwindigkeitsform der Formelsammlung
+  regler_t r4 = {.kp = 2, .ki = 0.5f, .max = 100};  const float ist[] = {4, 5, 7, 9};  float ua = 0, ea = 0;
+  for (int i = 0; i < 4; i++) { float e = 8 - ist[i]; ua += 2*(e - ea) + 0.5f*e; ea = e; NAHE(pid(&r4, 8, ist[i]), ua, 1e-5); }
+  // Anti-Windup: Solange der Ausgang am Anschlag ist, bleibt die Summe stehen
+  regler_t r5 = {.kp = 1, .ki = 0.5f, .max = 5};  const float soll_u[] = {5, 5, 1.5f}, soll_s[] = {0, 0, 0.5f}, ist2[] = {0, 4, 7};
+  for (int i = 0; i < 3; i++) { NAHE(pid(&r5, 8, ist2[i]), soll_u[i], 1e-6); NAHE(r5.sum, soll_s[i], 1e-6); }
   printf(fehler ? "%d Fehler\n" : "Alle Tests in Ordnung.\n", fehler);
   return fehler != 0;
 }
