@@ -4,7 +4,7 @@ A formula sheet for the course **Embedded Systems 1** (EmbSys1) at OST, written 
 
 **[Download the PDF](EmbSys1_Formelsammlung.pdf)** (A4 landscape, four columns, 4 pages)
 
-The exam allows a summary of at most 4 pages (two sheets), so the sheet is exactly that long and set in small type. Print it at 100 %, double-sided. It is meant for solving problems: it collects formulas, comparison tables, frame formats, short C templates and step-by-step procedures, but no solutions to old exams. The last column has about 15 free lines for your own notes.
+The exam allows a summary of at most 4 pages (two sheets), so the sheet is exactly that long and set in small type. Print it at 100 %, double-sided. It is meant for solving problems: it collects formulas, comparison tables, frame formats, short C templates and step-by-step procedures, but no solutions to old exams. The last column has about 7 free lines for your own notes.
 
 Every code box in the PDF is read directly from a file in [`code/`](code), so you can copy the examples into a project. The hardware-independent examples are tested on a PC with GCC. The examples that call the STM32 HAL are checked against the headers for the STM32G4, but they have not been run on a board.
 
@@ -12,15 +12,15 @@ Every code box in the PDF is read directly from a file in [`code/`](code), so yo
 
 | No. | Chapter | Topics |
 | --- | --- | --- |
-| 1 | System and state machine | Embedded and cyber-physical systems, V-model, cost, heat, choosing a microcontroller, polling, interrupt and DMA, state machines in UML and C |
-| 2 | Sensors and signal processing | Sampling, ADC and DAC, calibration, look-up table, ring buffer, digital filters, IMU, complementary filter |
-| 3 | Drives and control | DC motor, H-bridge, PWM, encoder, PID in C, cascade control, motion profiles, stepper, servo and BLDC motors |
+| 1 | System and state machine | Embedded and cyber-physical systems, V-model, cost, heat, choosing a microcontroller, polling, interrupt and DMA, software layers, callbacks, state machines in UML and C |
+| 2 | Sensors and signal processing | Sampling, ADC and DAC, calibration, temperature sensors, look-up table, ring buffer, digital filters, IMU, complementary filter |
+| 3 | Drives and control | DC motor, H-bridge, PWM, encoder, PID tuning and PID in C, cascade control, motion profiles, stepper, servo and BLDC motors |
 | 4 | Low power, time and data | Power model, battery life, low-power modes, real-time clock, watchdog, data logging, CRC |
-| 5 | Networks, Modbus and CAN | OSI model, serial interfaces, medium access, Modbus RTU, CAN frames, arbitration, filters and bit timing |
-| 6 | USB | Line coding, packets, transfer types, bandwidth, enumeration, descriptors |
-| 7 | Ethernet, WiFi and MQTT | Ethernet, IP, TCP and UDP headers, WiFi, TLS, AT commands, MQTT packets and QoS |
-| 8 | Bluetooth Low Energy | Roles, advertising and scanning, advertising data, connection parameters, ATT and GATT, security, AT commands |
-| 9 | Numbers, characters, bits | ASCII table, byte order, two's complement, fixed point, bit operations |
+| 5 | Networks, Modbus and CAN | OSI model, topologies, serial interfaces, medium access, Modbus RTU, CAN frames, arbitration, filters and bit timing |
+| 6 | USB | Line coding, packets, transfer types, bandwidth, enumeration, descriptors, On-The-Go |
+| 7 | Ethernet, WiFi and MQTT | Ethernet, IP, TCP and UDP headers, WiFi, TLS, AT commands, JSON, MQTT packets and QoS |
+| 8 | Bluetooth Low Energy | Roles, advertising and scanning, advertising data, link layer states, connection parameters, ATT and GATT, GATT design, security, AT commands |
+| 9 | Numbers, characters, bits | ASCII table, byte order, two's complement, fixed point, bit operations, common mistakes in C |
 
 ## Building the PDF
 

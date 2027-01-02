@@ -38,6 +38,7 @@ NTC unten, $R_V$ oben: $R_T=R_V\dfrac{N}{2^n-N}$\hfill $T_N=298.15$\,K (25\,°C)
 \textbf{Interpolation} $y=y_1+(y_2-y_1)\dfrac{x-x_1}{x_2-x_1}$
 \end{formel}
 \textbf{Look-up-Tabelle}: spart Rechenzeit, braucht Speicher. Suche linear O($n$), binär (sortiert) O($\log n$), direkter Index O(1): Schrittweite $2^k$, Index \cd{N >> k}, Rest \cd{N & ((1<<k)-1)}, $2^{n-k}+1$ Einträge.
+\thema{Temperatursensoren} \textbf{RTD} (Metall) $\pm0.1$\,°C, $-200$ bis 600\,°C. \textbf{Thermistor} (NTC) $\pm0.1$\,°C, $-100$ bis 300\,°C, gekrümmt. \textbf{Thermocouple} (zwei Metalle) $\pm1$\,°C, $-200$ bis 1800\,°C.
 \code{lut}{lut}
 
 \subsection{Ringbuffer (FIFO)}
@@ -48,13 +49,13 @@ Entkoppelt ISR und Hauptschleife. Leer: \cd{in == out}. Voll: \cd{((in+1) & MASK
 \subsection{Digitale Filter}
 \begin{formel}
 $y[n]=\sum\limits_{k=0}^{M}b_k\,x[n-k]-\sum\limits_{k=1}^{N}a_k\,y[n-k]$\hfill (FIR: alle $a_k=0$)\\
-$H(z)=\dfrac{b_0+b_1z^{-1}+\dots}{1+a_1z^{-1}+\dots}$\hfill stabil: alle Pole $\abs{z}<1$\\
+$H(z)=\dfrac{b_0+b_1z^{-1}+\dots}{1+a_1z^{-1}+\dots}$\hfill DC: $H(1)$\hfill stabil: alle Pole $\abs{z}<1$\\
 \textbf{Mittelwert} über $N$ \eng{moving average}\hfill $f_c\approx0.443\,f_s/N$\\
 Rauschen $\sigma/\sqrt N$\hfill Verzögerung $\frac{N-1}{2}T_s$\hfill Nullstellen bei $k\,f_s/N$\\
 \textbf{Tiefpass} $y=\alpha x+(1-\alpha)\,y_{-1}$, $\alpha=\dfrac{\Delta t}{\tau+\Delta t}$ \eng{exp.\ smoothing}\\
 \textbf{Hochpass} $y=\alpha\,(y_{-1}+x-x_{-1})$, $\alpha=\dfrac{\tau}{\tau+\Delta t}$\hfill $f_c=\dfrac{1}{2\pi\tau}$
 \end{formel}
-\textbf{FIR}: nur Eingänge, immer stabil, lineare Phase möglich, hohe Ordnung. \textbf{IIR}: Rückkopplung, tiefe Ordnung (Biquad: 2), kann instabil werden.\\
+\textbf{FIR}: $M+1$ Taps, immer stabil, lineare Phase möglich, hohe Ordnung. \textbf{IIR}: Rückkopplung, tiefe Ordnung (Biquad: 2), kann instabil werden.\\
 FIR in C: \cd{for (k=0; k<=M; k++) y += b[k]*x[(i-k) & MASK];}
 \code{filter}{statistik}
 

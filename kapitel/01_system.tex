@@ -9,6 +9,7 @@
 \textbf{Design} & \textbf{wie} tut es das? & Pflichtenheft, vom Lieferanten\\
 \textbf{Analysis} & \textbf{warum} tut es das? & Test, Verifizierung, Validierung\\
 \end{tabelle}
+\textbf{Anforderung}: funktional = \emph{was} es tut, nicht-funktional = \emph{wie gut}.
 \thema{V-Modell} Anforderungen $\leftrightarrow$ Abnahmetest = \textbf{Validierung} (das richtige Produkt?). Spezifikation $\leftrightarrow$ Systemtest, Systementwurf $\leftrightarrow$ Integrationstest, Modulentwurf $\leftrightarrow$ Modultest = \textbf{Verifizierung} (richtig gebaut?).
 \thema{4\,+\,1 Sichten} Logical (System als Blackbox, Umgebung), Development (Bausteine, statisch), Process (Ablauf, dynamisch), Physical (Software auf Hardware), dazu Szenarien.
 \thema{Wartung} Corrective (Fehler), adaptive (neue Umgebung), perfective (neue Funktion), preventive (vorbeugen).
@@ -28,7 +29,7 @@ FPU & -- & -- & opt. & opt. & opt.\\
 DMIPS/MHz & 0.99 & 1.24 & 1.26 & 2.31 & 1.54\\
 Stärke & sparsam & vielseitig & Regelung & Leistung & Security\\
 \end{tabelle}
-\textbf{SOL}: STM32L073RZ, M0+, 32\,MHz, 192\,KB Flash, 20\,KB RAM, keine FPU. \textbf{LUNA}: STM32G474RE, M4 mit FPU, 170\,MHz, 512\,KB Flash, 128\,KB RAM.
+\textbf{SOL}: STM32L073RZ, M0+, 32\,MHz, 192\,KB Flash, 20\,KB RAM, keine FPU. \textbf{LUNA}: STM32G474RE, M4 mit FPU, 170\,MHz, 512\,KB Flash, 128\,KB RAM. \textbf{Ändern}: Flash pro Seite, EEPROM pro Byte.
 \begin{rezept}{Vorgehen:} RAM $\ge$ grösster Puffer + Reserve, Flash $\ge$ Programm + Daten, Gleitkomma/DSP nötig?, Schnittstellen und Pins vorhanden?, Energie. Von den übrigen den kleinsten und billigsten nehmen.\end{rezept}
 
 \subsection{Programmablauf}\label{sec:ablauf}
@@ -42,6 +43,7 @@ gut für & kurze Wartezeit & seltene Ereignisse & viele Daten\\
 HAL & mit Timeout & \cd{_IT}, Callback & \cd{_DMA}, Callback\\
 \end{tabelle}
 \textbf{Zeitgesteuert}: fester Plan, vorhersagbar, starr. \textbf{Ereignisgesteuert}: Queue und Dispatcher, flexibel, Zeiten schwer zu garantieren.
+\thema{Schichten} von unten: \textbf{HAL} (Register), \textbf{Treiber} (Baustein), \textbf{BSP} (Board), \textbf{Middleware} (USB, RTOS), Anwendung. \textbf{Callback}: Die Anwendung gibt dem Treiber die Adresse ihrer Funktion: \cd{typedef void (*cb_t)(void);} \cd{cb_t f = led_ein;} \cd{if (f) f();}
 \code{taster}{taster}
 
 \subsection{Zustandsautomat (FSM)}\label{sec:fsm}

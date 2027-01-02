@@ -20,5 +20,6 @@ IP, TCP, MQTT & & High-Byte zuerst \eng{big endian}\\
 \end{tabelle}
 Cortex-M: little endian, \cd{0x12345678} liegt als \cd{78 56 34 12} im Speicher.
 \thema{Zweierkomplement} $n$ Bit, MSB = 1: Wert = Zahl $-\,2^n$. \cd{0xFF85} = 65\,413 $-$ 65\,536 = $-123$. $2^{10}=1024$, $2^{12}=4096$, $2^{16}=65\,536$.
-\thema{Festkomma q15} Wert = \cd{int16_t}\,$/\,2^{15}$, Bereich $-1$ bis $1-2^{-15}$, Produkt \cd{(int32_t)a*b >> 15}. \textbf{FPU} (M4) rechnet nur \cd{float}: \cd{0.5f} und \cd{sqrtf} schreiben, sonst \cd{double} in Software. Division 14 Takte, Multiplikation 1.
+\thema{Festkomma q15} Wert = \cd{int16_t}\,$/\,2^{15}$, Bereich $-1$ bis $1-2^{-15}$, Produkt \cd{(int32_t)a*b >> 15}. \textbf{FPU} (M4) kann nur \cd{float}: \cd{0.5f}, \cd{sqrtf} schreiben, sonst \cd{double} in Software. Division 14 Takte, Produkt 1.
 \thema{Bits} setzen \cd{x |= 1u<<n}, löschen \cd{x &= ~(1u<<n)}, wechseln \cd{x ^= 1u<<n}, prüfen \cd{x & (1u<<n)}, Feld mit $k$ Bits lesen \cd{(x>>n) & ((1u<<k)-1)}.
+\thema{Fehler in C} \cd{volatile}, \cd{static} oder \cd{break} fehlt, \cd{=} statt \cd{==}, \cd{i<=N} statt \cd{i<N}, \cd{3/4} ist 0, \cd{uint8_t} läuft nach 255 über, Flag nicht vor dem Lesen gelöscht, Warten ohne Timeout, Rückgabewert nicht geprüft.

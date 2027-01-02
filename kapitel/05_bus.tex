@@ -12,8 +12,9 @@
 2 Data Link & Frame & Zugriff, MAC-Adresse, CRC & Switch\\
 1 Physical & Bit & Pegel, Leitungscode, Stecker & Hub\\
 \end{tabelle}
-\textbf{TCP/IP-Modell}: Application (5--7), Transport (4), Internet (3), Link \mbox{(1--2)}. \textbf{Kapselung}: Header + $\mathrm{SDU}_N$ = $\mathrm{PDU}_N$, $\mathrm{SDU}_N=\mathrm{PDU}_{N+1}$. Modbus RTU belegt 7, 2, 1, CAN 2, 1, RS-485 und UART nur 1.
+\textbf{TCP/IP-Modell}: Application (5--7), Transport (4), Internet (3), Link \mbox{(1--2)}. \textbf{Kapselung}: Header + $\mathrm{SDU}_N$ (+ CRC) = $\mathrm{PDU}_N$, $\mathrm{SDU}_N=\mathrm{PDU}_{N+1}$. Modbus RTU hat 7, 2, 1, CAN 2, 1, RS-485, UART nur 1.
 \thema{Modelle} \textbf{Master-Slave}: nur der Master beginnt (Modbus RTU, USB, SPI, I2C). \textbf{Client-Server}: Client fragt, Server antwortet (HTTP, GATT). \textbf{Publish-Subscribe}: Sender kennt die Empfänger nicht (CAN, MQTT).
+\thema{Topologie} Ein Bruch teilt den Bus, stoppt den Ring, trennt beim Stern ein Gerät, Mesh läuft weiter. \textbf{Unicast} an eines, Multicast an eine Gruppe, Broadcast an alle, Anycast an irgendeines der Gruppe.
 
 \subsection{Serielle Schnittstellen}
 \begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
@@ -28,7 +29,7 @@ CAN & async & halb & diff. & 1\,Mbit/s & 1000\,m & CRC, ACK\\
 USB 2.0 & async & halb & diff. & 480\,Mbit/s & 5\,m & CRC, ACK\\
 Ethernet & async & voll & diff. & 1\,Gbit/s & 100\,m & CRC\\
 \end{tabelle}
-\textbf{UART}: Ruhe 1, Startbit 0, D0 zuerst, Parity (even: XOR aller Bits), Stoppbit 1. 8N1 = 10\,Bit, 8E1 = 11\,Bit pro Byte. \textbf{RS-485}: 2-Draht-Bus, 120\,$\Omega$ an beiden Enden, Treiber nur zum Senden ein, keine Kollisionserkennung.
+\textbf{UART}: Ruhe 1, Startbit 0, D0 zuerst, Parity (even: XOR aller Bits), Stoppbit 1. 8N1 = 10\,Bit, 8E1 = 11\,Bit pro Byte. \textbf{RS-485}: 2 Drähte (4: vollduplex), 120\,$\Omega$ an beiden Enden, Treiber nur zum Senden ein, keine Kollisionserkennung. \textbf{Differentiell}: Eine Störung trifft beide Drähte gleich und hebt sich auf.
 \textbf{I2S} (Audio): Takt SCK, WS (0 links, 1 rechts), Daten SD mit MSB zuerst, $f_\mathrm{SCK}=f_s\,b\,N_\mathrm{ch}$.
 \thema{Prüfsumme} $c=-\sum b_i$ auf 8\,Bit, beim Empfänger ist die Summe über alles 0. Vertauschte Bytes bleiben unbemerkt, bei CRC nicht.
 \thema{Zugriff} \eng{MAC}
@@ -75,7 +76,7 @@ $t_{3.5}=38.5/f_\mathrm{Baud}$\hfill über 19\,200\,Baud fest 1.75\,ms
 \textbf{Modbus TCP}: MBAP-Header 7\,Byte + FC + Daten, keine CRC, Port 502. \textbf{ASCII}: Start \cd{:}, Prüfsumme LRC, Ende CR LF, doppelt so lang.
 
 \subsection{CAN}
-Alle Knoten hören alles, die \textbf{ID kennzeichnet die Nachricht}, nicht den Empfänger. \textbf{Dominant 0}: CAN\_H 3.5\,V, CAN\_L 1.5\,V. \textbf{Rezessiv 1}: beide 2.5\,V. Dominant setzt sich durch.
+Alle Knoten hören alles, die \textbf{ID kennzeichnet die Nachricht}, nicht den Empfänger. \textbf{Dominant 0}: CAN\_H 3.5\,V, CAN\_L 1.5\,V. \textbf{Rezessiv 1}: beide 2.5\,V. Dominant setzt sich durch. 120\,$\Omega$ an beiden Enden.
 \rahmen{5/SOF/1,8.2/*ID/11,5.2/RTR/1,4.8/IDE/1,3.2/r0/1,5.2/DLC/4,8.4/Daten/0--64,6.4/CRC/15,2.8/D/1,5.4/ACK/1,2.8/D/1,5.2/EOF/7,4.8/IFS/3}
 \begin{formel}
 \textbf{Länge} mit $n$ Datenbytes $L=44+8n$\,Bit\hfill (ID mit 29\,Bit: $64+8n$)\\

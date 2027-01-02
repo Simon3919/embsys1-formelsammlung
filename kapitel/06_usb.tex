@@ -2,14 +2,14 @@
 \section{USB}\label{kap:usb}
 
 \subsection{Bus und Leitungscode}
-\textbf{Ein Host} steuert alles, Geräte antworten nur. Sternförmig über Hubs \eng{tiered star}, höchstens 127 Geräte, 7 Ebenen, 5\,m pro Kabel. \textbf{IN und OUT aus Sicht des Hosts}: IN = Gerät $\to$ Host.
+\textbf{Ein Host} steuert alles, Geräte antworten nur. Sternförmig über Hubs \eng{tiered star}, höchstens 127 Geräte, 7 Ebenen (5 Hubs in Serie), 5\,m pro Kabel. \textbf{IN und OUT aus Sicht des Hosts}: IN = Gerät $\to$ Host.
 \begin{tabelle}[@{}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}l@{\hspace{1.4mm}}X@{}]
  & Bitrate & Pull-up & Takt\\\midrule
 Low Speed & 1.5\,Mbit/s & D$-$ & Frame 1\,ms\\
 \textbf{Full Speed} & 12\,Mbit/s & D+ & Frame 1\,ms = 12\,000\,Bit\\
 High Speed & 480\,Mbit/s & D+, dann weg & Microframe 125\,µs\\
 \end{tabelle}
-VBUS 5\,V, 100\,mA, nach der Enumeration bis 500\,mA. Suspend nach 3\,ms Ruhe, höchstens 0.5\,mA. SOL und LUNA können nur Device sein, Takt 48\,MHz nötig.
+VBUS 5\,V, 100\,mA, nach der Enumeration bis 500\,mA. Suspend nach 3\,ms Ruhe, höchstens 0.5\,mA. SOL und LUNA können nur Device sein, Takt 48\,MHz nötig. \textbf{OTG}: ID-Pin an Masse = A-Device (speist, zuerst Host), offen = B-Device, HNP tauscht die Rolle.
 \grafik{nrzi}
 \textbf{NRZI}: 0 = Pegelwechsel, 1 = kein Wechsel. \textbf{Bit-Stuffing}: nach sechs 1 eine 0. LSB zuerst. Ruhe bei FS: J (D+ hoch), K umgekehrt. SE0 (beide tief): 2\,Bit = Paketende, über 10\,ms = Reset.
 
@@ -44,7 +44,7 @@ Paket in jedem $\left\lfloor D_\mathrm{max}/D_\mathrm{min}\right\rfloor$-ten Fra
 \begin{beispiel}{Stereo, 48\,kHz, 16\,Bit:} 1.536\,Mbit/s, 192\,B pro Frame, Puffer 512\,B: jedes 2.\ Frame genügt.\end{beispiel}
 
 \subsection{Enumeration und Deskriptoren}
-Attached $\to$ Powered $\to$ \textbf{Reset} $\to$ Default (Adresse 0, nur EP0) $\to$ \textbf{SET\_ADDRESS} $\to$ Addressed $\to$ \textbf{SET\_CONFIGURATION} $\to$ Configured.\par
+Attached $\to$ Powered $\to$ \textbf{Reset} $\to$ Default (Adresse 0, nur EP0) $\to$ \textbf{SET\_ADDRESS} $\to$ Addressed $\to$ \textbf{SET\_CONFIGURATION} $\to$ Configured. \textbf{Neu geflasht}: Der Host merkt nichts. Beim Start D+ kurz auf 0 ziehen $\to$ neue Enumeration.\par
 \textbf{Setup-Paket} (8\,Byte, Low-Byte zuerst): bmRequestType 1 (Bit 7: 1 = zum Host), bRequest 1, wValue 2, wIndex 2, wLength 2. bRequest: 5 SET\_ADDRESS, 6 GET\_DESCRIPTOR, 9 SET\_CONFIGURATION. \cd{80 06 00 01 00 00 12 00}: Device Descriptor lesen, 18\,Byte.
 \begin{tabelle}
 \multicolumn{2}{@{}l@{}}{\textbf{Deskriptor}: Byte 0 = Länge, Byte 1 = Typ. Offsets der Felder:}\\
